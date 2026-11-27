@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+/* ============================================
+   COZY TASKS — Design System (Tailwind v4)
+   Paleta: Azul Ardósia + Azul Pó + Pergaminho
+   Arquétipo: Sábio + Criador
+   ============================================ */
+
+@theme {
+  /* Primary — Azul Ardósia (do logo) */
+  --color-primary-50:  #EEF2F9;
+  --color-primary-100: #D8E2F3;
+  --color-primary-200: #B4C6E8;
+  --color-primary-300: #8FAADC;
+  --color-primary-400: #6B8ED1;
+  --color-primary-500: #4A6FBD;
+  --color-primary-600: #3A5799;
+  --color-primary-700: #2E4475;
+  --color-primary-800: #1E2D50;
+  --color-primary-900: #131D33;
+  --color-primary-950: #0A0F1C;
+
+  /* Secondary — Azul Pó (ícone do logo) */
+  --color-secondary-50:  #F0F6FC;
+  --color-secondary-100: #DDEAF8;
+  --color-secondary-200: #C0D8F4;
+  --color-secondary-300: #A8C4E8;
+  --color-secondary-400: #8BAFD8;
+  --color-secondary-500: #6E9AC8;
+  --color-secondary-600: #5280AD;
+  --color-secondary-700: #3B6090;
+  --color-secondary-800: #284273;
+  --color-secondary-900: #1A2B56;
+  --color-secondary-950: #0F1A38;
+
+  /* Parchment — Pergaminho (do design.jpg) */
+  --color-parchment-50:  #FEFDF9;
+  --color-parchment-100: #FBF8F0;
+  --color-parchment-200: #F5EFE0;
+  --color-parchment-300: #EDE2C8;
+  --color-parchment-400: #E0CFA8;
+  --color-parchment-500: #CEBB88;
+  --color-parchment-600: #B8A066;
+  --color-parchment-700: #9A8248;
+  --color-parchment-800: #7A6534;
+  --color-parchment-900: #5A4B24;
+  --color-parchment-950: #3A3016;
+
+  /* Warm Dark — Texto carvão quente */
+  --color-warm-500: #756E62;
+  --color-warm-600: #5A5347;
+  --color-warm-700: #403B30;
+  --color-warm-800: #2A2520;
+  --color-warm-900: #1A1612;
+  --color-warm-950: #0D0B09;
+
+  /* Semantic */
+  --color-success:       #4A7C59;
+  --color-success-light: #EEF5F1;
+  --color-warning:       #B8860B;
+  --color-warning-light: #FDF8E8;
+  --color-danger:        #9B3A3A;
+  --color-danger-light:  #F9EEEE;
+
+  /* Tipografia filosófica */
+  --font-philosophical: var(--font-cormorant), 'Georgia', serif;
+  --font-body:          var(--font-lato), 'Helvetica Neue', sans-serif;
+  --font-ui:            var(--font-inter), system-ui, sans-serif;
+  --font-sans:          var(--font-inter), system-ui, sans-serif;
+  --font-mono:          var(--font-jetbrains), 'Courier New', monospace;
+
+  /* Animações contemplativas */
+  --animate-neural-pulse: neuralPulse 3s ease-in-out infinite;
+  --animate-fade-up:      fadeUp 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  --animate-fade-in:      fadeIn 0.3s ease-out both;
+
+  /* Timing functions filosóficas */
+  --ease-philosophical: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-spring:        cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  @keyframes neuralPulse {
+    0%, 100% { opacity: 0.7; transform: scale(1); }
+    50%       { opacity: 1;   transform: scale(1.015); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  @keyframes typewriter {
+    from { width: 0; }
+    to   { width: 100%; }
+  }
+}
+
+/* ============================================
+   TOKENS SEMÂNTICOS — Light / Dark
+   ============================================ */
+:root {
+  --background:         #FBF8F0;  /* parchment-100 */
+  --surface:            #FFFFFF;
+  --surface-elevated:   #FDFCF8;
+  --foreground:         #1A1612;  /* warm-900 */
+  --foreground-muted:   #756E62;  /* warm-500 */
+  --border:             #EDE2C8;  /* parchment-300 */
+  --border-subtle:      #F5EFE0;  /* parchment-200 */
+}
+
+.dark {
+  --background:         #0E1420;
+  --surface:            #152030;
+  --surface-elevated:   #1C2A3D;
+  --foreground:         #FBF8F0;  /* parchment-100 */
+  --foreground-muted:   #CEBB88;  /* parchment-500 */
+  --border:             #2A3A54;
+  --border-subtle:      #1E2D45;
+}
+
+/* ============================================
+   BASE — Mobile-first
+   ============================================ */
+*, *::before, *::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'liga' 1, 'kern' 1;
+}
+
+/* Tipografia filosófica base */
+h1, h2, h3 {
+  font-family: var(--font-philosophical);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* Citações filosóficas e bíblicas */
+blockquote, .quote {
+  font-family: var(--font-philosophical);
+  font-style: italic;
+  font-size: 1.25rem;
+  line-height: 1.75;
+}
+
+/* Mobile: tap targets mínimos de 44px */
+button, [role="button"], a {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Safe areas para notch / home indicator */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* Scrollbar discreta */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #EDE2C8; border-radius: 999px; }
+.dark ::-webkit-scrollbar-thumb { background: #2A3A54; }
+::-webkit-scrollbar-thumb:hover { background: #2E4475; }
+
+/* ============================================
+   COMPONENTES FILOSÓFICOS
+   ============================================ */
+
+/* Task card */
+.task-card {
+  background-color: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  border-left-width: 3px;
+  transition: transform 0.2s var(--ease-philosophical),
+              box-shadow 0.2s var(--ease-philosophical);
+}
+.task-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(10, 15, 28, 0.08);
+}
+.task-card[data-priority="high"],
+.task-card[data-priority="urgent"] { border-left-color: #2E4475; }
+.task-card[data-priority="medium"]  { border-left-color: #6B8ED1; }
+.task-card[data-priority="low"]     { border-left-color: #A8C4E8; }
+
+/* Quote block filosófico */
+.quote-block {
+  background-color: rgba(245, 239, 224, 0.6);
+  border-left: 3px solid #A8C4E8;
+  border-radius: 0 10px 10px 0;
+  padding: 12px 16px;
+}
+.dark .quote-block {
+  background-color: rgba(19, 29, 51, 0.6);
+}
+
+/* Stagger animation para listas */
+.stagger-children > * { animation: fadeUp 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-children > *:nth-child(2) { animation-delay: 60ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 120ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 180ms; }
+.stagger-children > *:nth-child(5) { animation-delay: 240ms; }
+.stagger-children > *:nth-child(6) { animation-delay: 300ms; }
+.stagger-children > *:nth-child(n+7) { animation-delay: 360ms; }
+
+/* Task card — border-left color driven by data-priority */
+.task-card[data-priority="urgent"] { border-left-color: #9B3A3A; }
+
+/* Focus rings filosóficos */
+:focus-visible {
+  outline: 2px solid #2E4475;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Smooth page transitions */
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter { animation: fadeUp 0.35s var(--ease-philosophical) both; }
+}
