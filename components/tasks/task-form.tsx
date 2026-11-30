@@ -65,32 +65,35 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
       className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-warm-900/40 backdrop-blur-sm"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      {/* Sheet / Dialog */}
+      {/* Sheet / Dialog — altura fixa garante botão sempre visível */}
       <div
-        className="w-full md:max-w-lg bg-white rounded-t-2xl md:rounded-2xl shadow-xl animate-fade-up flex flex-col overflow-hidden"
-        style={{ maxHeight: "92dvh" }}
+        className="w-full md:max-w-lg bg-white rounded-t-2xl md:rounded-2xl shadow-xl animate-fade-up"
+        style={{
+          height: "min(580px, 92dvh)",
+          display: "flex",
+          flexDirection: "column",
+        }}
       >
-        {/* Header — fixo no topo */}
-        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-4 border-b border-parchment-200">
+        {/* Header */}
+        <div style={{ flexShrink: 0 }} className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-parchment-200">
           <h2 className="font-philosophical text-xl text-primary-700 font-light">
             {isEdit ? "Editar Tarefa" : "Nova Tarefa"}
           </h2>
           <button
             onClick={onClose}
             aria-label="Fechar"
-            className="p-2 rounded-xl text-warm-900/40 hover:text-warm-900 hover:bg-parchment-100 transition-colors"
+            className="p-2 text-warm-900/40 hover:text-warm-900 transition-colors"
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Form — é o próprio scroll container; botão usa sticky */}
+        {/* Campos com scroll */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-y-auto min-h-0"
+          style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}
         >
-          {/* Campos */}
-          <div className="px-6 py-5 space-y-4">
+          <div style={{ flex: 1, overflowY: "auto" }} className="px-6 py-5 space-y-4">
             {/* Title */}
             <div className="space-y-1.5">
               <label className="font-ui text-xs font-medium text-warm-900/60 uppercase tracking-wider">
@@ -100,7 +103,7 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
                 {...register("title")}
                 placeholder="O que precisa ser feito?"
                 className={clsx(
-                  "w-full px-4 py-3 rounded-xl bg-parchment-100 font-body text-sm text-warm-900 placeholder:text-warm-900/30 outline-none border transition-colors",
+                  "w-full px-4 py-3 bg-parchment-100 font-body text-sm text-warm-900 placeholder:text-warm-900/30 outline-none border transition-colors",
                   errors.title
                     ? "border-danger/50 focus:border-danger"
                     : "border-transparent focus:border-primary-700/30"
@@ -120,11 +123,11 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
                 {...register("description")}
                 placeholder="Detalhes opcionais..."
                 rows={3}
-                className="w-full px-4 py-3 rounded-xl bg-parchment-100 font-body text-sm text-warm-900 placeholder:text-warm-900/30 outline-none border border-transparent focus:border-primary-700/30 transition-colors resize-none"
+                className="w-full px-4 py-3 bg-parchment-100 font-body text-sm text-warm-900 placeholder:text-warm-900/30 outline-none border border-transparent focus:border-primary-700/30 transition-colors resize-none"
               />
             </div>
 
-            {/* Priority + Status row */}
+            {/* Priority + Status */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="font-ui text-xs font-medium text-warm-900/60 uppercase tracking-wider">
@@ -132,21 +135,20 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
                 </label>
                 <select
                   {...register("priority")}
-                  className="w-full px-4 py-3 rounded-xl bg-parchment-100 font-body text-sm text-warm-900 outline-none border border-transparent focus:border-primary-700/30 transition-colors"
+                  className="w-full px-4 py-3 bg-parchment-100 font-body text-sm text-warm-900 outline-none border border-transparent focus:border-primary-700/30 transition-colors"
                 >
                   {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
               </div>
-
               <div className="space-y-1.5">
                 <label className="font-ui text-xs font-medium text-warm-900/60 uppercase tracking-wider">
                   Status
                 </label>
                 <select
                   {...register("status")}
-                  className="w-full px-4 py-3 rounded-xl bg-parchment-100 font-body text-sm text-warm-900 outline-none border border-transparent focus:border-primary-700/30 transition-colors"
+                  className="w-full px-4 py-3 bg-parchment-100 font-body text-sm text-warm-900 outline-none border border-transparent focus:border-primary-700/30 transition-colors"
                 >
                   {Object.entries(STATUS_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
@@ -163,27 +165,55 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
               <input
                 type="date"
                 {...register("due_date")}
-                className="w-full px-4 py-3 rounded-xl bg-parchment-100 font-body text-sm text-warm-900 outline-none border border-transparent focus:border-primary-700/30 transition-colors"
+                className="w-full px-4 py-3 bg-parchment-100 font-body text-sm text-warm-900 outline-none border border-transparent focus:border-primary-700/30 transition-colors"
               />
             </div>
           </div>
 
-          {/* Botão sticky — sempre visível no fundo da área de scroll */}
+          {/* Botões — fora do scroll, sempre visíveis */}
           <div
-            className="sticky bottom-0 flex gap-3 px-6 py-4 border-t border-parchment-200"
-            style={{ background: "white", paddingBottom: "max(env(safe-area-inset-bottom), 16px)" }}
+            style={{
+              flexShrink: 0,
+              display: "flex",
+              gap: "12px",
+              padding: "16px 24px",
+              paddingBottom: "max(env(safe-area-inset-bottom), 16px)",
+              borderTop: "1px solid var(--hairline-paper)",
+              background: "white",
+            }}
           >
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-4 py-3 rounded-xl font-ui text-sm font-medium text-warm-900/60 bg-parchment-100 hover:bg-parchment-200 transition-colors"
+              style={{
+                flex: 1,
+                padding: "12px 16px",
+                fontFamily: "var(--font-ui)",
+                fontSize: "14px",
+                fontWeight: 500,
+                color: "rgba(30,35,40,0.6)",
+                background: "#F2ECE1",
+                border: "none",
+                cursor: "pointer",
+              }}
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 px-4 py-3 rounded-xl font-ui text-sm font-medium text-white bg-primary-700 hover:bg-primary-700/90 disabled:opacity-60 transition-colors"
+              style={{
+                flex: 1,
+                padding: "12px 16px",
+                fontFamily: "var(--font-ui)",
+                fontSize: "14px",
+                fontWeight: 500,
+                color: "white",
+                background: "#687886",
+                border: "none",
+                cursor: isSubmitting ? "not-allowed" : "pointer",
+                opacity: isSubmitting ? 0.6 : 1,
+              }}
             >
               {isSubmitting ? "Salvando..." : isEdit ? "Salvar" : "Criar Tarefa"}
             </button>
