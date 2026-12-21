@@ -18,7 +18,7 @@ import {
   stockItemUpdateSchema,
   type StockItemFormValues,
 } from "@/lib/validations/stock";
-import { updateTask } from "@/actions/tasks";
+import { deleteTask, updateTask } from "@/actions/tasks";
 import type { Database, StockItem } from "@/types/database.types";
 
 type Ctx = NonNullable<Awaited<ReturnType<typeof getCalendarContext>>>;
@@ -173,11 +173,15 @@ export async function deleteStockItem(id: string): Promise<{ ok: true } | { erro
   const ctx = await getCalendarContext();
   if (!ctx) return { error: "Não autenticado" };
 
-  if (!(await loadItem(ctx, id))) return NOT_FOUND;
+  const item = await loadItem(ctx, id);
+  if (!item) return NOT_FOUND;
+
+  // Remove the open buy task (and its Calendar event); ignore failure, e.g. already deleted.
+  if (item.buy_task_id) await deleteTask(item.buy_task_id);
 
   const { error } = await ctx.supabase.from("stock_items").delete().eq("id", id).eq("user_id", ctx.user.id);
   if (error) return { error: error.message };
-  revalidate();
+  revalidate(true);
   return { ok: true };
 }
 
