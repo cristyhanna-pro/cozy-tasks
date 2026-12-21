@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CheckSquare, CalendarDays, Settings } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarDays, Package, Settings } from "lucide-react";
 import { clsx } from "clsx";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Início",     icon: LayoutDashboard },
   { href: "/tasks",     label: "Tarefas",    icon: CheckSquare },
   { href: "/calendar",  label: "Calendário", icon: CalendarDays },
+  { href: "/estoque",   label: "Estoque",    icon: Package },
   { href: "/settings",  label: "Config",     icon: Settings },
 ];
 

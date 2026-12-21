@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Início",
   "/tasks": "Tarefas",
-  "/kanban": "Kanban",
   "/calendar": "Calendário",
+  "/estoque": "Estoque",
   "/settings": "Configurações",
 };
 

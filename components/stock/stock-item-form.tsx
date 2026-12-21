@@ -1,0 +1,141 @@
+"use client";
+
+import { useState } from "react";
+import { X } from "lucide-react";
+import { useCreateStockItem, useUpdateStockItem } from "@/hooks/use-stock";
+import { localToday, remainingUnits } from "@/lib/stock";
+import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/stock";
+import { actionButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
+import type { StockItem } from "@/types/database.types";
+
+type Field = keyof StockItemFormValues;
+
+const FIELDS: { key: Field; label: string; numeric?: boolean; min?: number }[] = [
+  { key: "name", label: "Nome" },
+  { key: "category", label: "Categoria" },
+  { key: "quantity", label: "Quantidade", numeric: true, min: 0 },
+  { key: "days_per_unit", label: "Dias por unidade", numeric: true, min: 1 },
+  { key: "min_quantity", label: "Mínimo para avisar", numeric: true, min: 0 },
+];
+
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  minHeight: "44px",
+  padding: "0 12px",
+  borderRadius: "10px",
+  border: "1px solid var(--border-strong)",
+  background: "var(--surface)",
+  color: "var(--ink)",
+  fontFamily: "var(--font-body)",
+  fontSize: "16px", // 16px stops iOS from zooming on focus
+};
+
+interface StockItemFormProps {
+  item: StockItem | null;
+  onClose: () => void;
+}
+
+export function StockItemForm({ item, onClose }: StockItemFormProps) {
+  const create = useCreateStockItem();
+  const update = useUpdateStockItem();
+  // Edit shows the estimated remaining units as the current quantity.
+  const [initial] = useState<Record<Field, string>>(() => ({
+    name: item?.name ?? "",
+    category: item?.category ?? "",
+    quantity: item ? String(remainingUnits(item, localToday())) : "",
+    days_per_unit: item ? String(item.days_per_unit) : "",
+    min_quantity: item ? String(item.min_quantity) : "2",
+  }));
+  const [values, setValues] = useState(initial);
+  const [invalid, setInvalid] = useState<string | null>(null);
+  const mutation = item ? update : create;
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+    const parsed = stockItemSchema.safeParse({
+      name: values.name.trim(),
+      category: values.category.trim() || undefined,
+      quantity: num(values.quantity),
+      days_per_unit: num(values.days_per_unit),
+      min_quantity: num(values.min_quantity),
+    });
+    if (!parsed.success) {
+      const bad = new Set(parsed.error.issues.map((i) => i.path[0]));
+      setInvalid(`Verifique: ${FIELDS.filter((f) => bad.has(f.key)).map((f) => f.label).join(", ")}`);
+      return;
+    }
+    setInvalid(null);
+
+    if (!item) {
+      create.mutate(parsed.data, { onSuccess: onClose });
+      return;
+    }
+    // Send only what the user changed: an unchanged quantity would record a fake "contagem".
+    const changed = Object.fromEntries(
+      FIELDS.filter((f) => values[f.key].trim() !== initial[f.key].trim()).map((f) => [f.key, parsed.data[f.key] ?? ""])
+    ) as Partial<StockItemFormValues>;
+    if (Object.keys(changed).length === 0) return onClose();
+    update.mutate({ id: item.id, data: changed }, { onSuccess: onClose });
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/30 backdrop-blur-sm"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <form
+        onSubmit={handleSubmit}
+        role="dialog"
+        aria-label={item ? "Editar item" : "Novo item"}
+        className="w-full md:max-w-lg rounded-t-2xl md:rounded-2xl animate-fade-up flex flex-col"
+        style={{ background: "var(--surface)", maxHeight: "92dvh" }}
+      >
+        <div className="flex items-center justify-between px-6 pt-3 pb-3 shrink-0" style={{ borderBottom: "1px solid var(--border)" }}>
+          <h2 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "20px", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--ink)" }}>
+            {item ? "Editar item" : "Novo item"}
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Fechar" style={{ ...actionButton, border: "none", padding: 0 }}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+          {FIELDS.map((f) => (
+            <div key={f.key}>
+              <label htmlFor={`stock-${f.key}`} style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
+                {f.label}
+              </label>
+              <input
+                id={`stock-${f.key}`}
+                type={f.numeric ? "number" : "text"}
+                inputMode={f.numeric ? "numeric" : undefined}
+                min={f.min}
+                step={f.numeric ? 1 : undefined}
+                value={values[f.key]}
+                onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                autoFocus={f.key === "name" && !item}
+                placeholder={f.key === "category" ? "Opcional" : undefined}
+                style={inputStyle}
+              />
+            </div>
+          ))}
+          {invalid && (
+            <p role="alert" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "#9B3A3A" }}>{invalid}</p>
+          )}
+          <ErrorText error={mutation.error} />
+        </div>
+
+        <div className="px-6 py-4 shrink-0" style={{ borderTop: "1px solid var(--border)", paddingBottom: "max(env(safe-area-inset-bottom), 16px)" }}>
+          <button
+            type="submit"
+            disabled={mutation.isPending}
+            style={{ ...actionButton, width: "100%", background: "var(--bg-olive)", color: "white", border: "none" }}
+          >
+            {mutation.isPending ? "Salvando" : item ? "Salvar" : "Cadastrar"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

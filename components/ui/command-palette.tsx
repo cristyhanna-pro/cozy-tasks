@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Home, CheckSquare, Calendar, Settings, ArrowRight, Hash } from "lucide-react";
+import { Search, Home, CheckSquare, Calendar, Package, Settings, ArrowRight, Hash } from "lucide-react";
 import { useTasks } from "@/hooks/use-tasks";
 import { clsx } from "clsx";
 
@@ -20,6 +20,7 @@ const NAV_ITEMS = [
   { id: "nav-home",     label: "Início",    icon: <Home size={14} />,        href: "/dashboard" },
   { id: "nav-tasks",    label: "Tarefas",   icon: <CheckSquare size={14} />, href: "/tasks" },
   { id: "nav-calendar", label: "Calendário",icon: <Calendar size={14} />,    href: "/calendar" },
+  { id: "nav-estoque",  label: "Estoque",   icon: <Package size={14} />,     href: "/estoque" },
   { id: "nav-settings", label: "Config",    icon: <Settings size={14} />,    href: "/settings" },
 ];
 
