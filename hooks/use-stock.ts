@@ -54,11 +54,13 @@ function useStockMutation<V, R extends object>(fn: (vars: V) => Promise<R | { er
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (vars: V) => unwrap(await fn(vars)),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["stock"] });
-      qc.invalidateQueries({ queryKey: ["stock-events"] });
-      qc.invalidateQueries({ queryKey: ["tasks"] });
-    },
+    // Returning the refetch keeps isPending true until fresh data lands, so buttons can't be re-tapped on stale values.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["stock"] }),
+        qc.invalidateQueries({ queryKey: ["stock-events"] }),
+        qc.invalidateQueries({ queryKey: ["tasks"] }),
+      ]),
   });
 }
 

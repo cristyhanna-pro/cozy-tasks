@@ -42,7 +42,7 @@ export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps)
 
   function saveCount() {
     // Only a real change is a count: an unchanged value would record a fake "contagem" and skew the learned duration.
-    if (changed) count.mutate({ id: item.id, quantity: qtyN });
+    if (changed && !count.isPending) count.mutate({ id: item.id, quantity: qtyN });
   }
 
   function handleDelete() {
@@ -51,6 +51,7 @@ export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps)
       setTimeout(() => setConfirmDelete(false), 3000);
       return;
     }
+    if (del.isPending) return;
     del.mutate(item.id, { onSuccess: onClose });
   }
 

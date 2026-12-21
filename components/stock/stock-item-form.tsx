@@ -52,6 +52,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mutation.isPending) return;
     const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
     const parsed = stockItemSchema.safeParse({
       name: values.name.trim(),

@@ -119,11 +119,12 @@ function StockCard({ item, today, onOpen }: { item: StockItem; today: string; on
   const boughtValid = Number.isInteger(boughtN) && boughtN >= 1;
 
   function confirmBuy() {
-    if (!boughtValid) return;
+    if (!boughtValid || restock.isPending) return; // Enter bypasses the disabled button
     restock.mutate({ id: item.id, bought: boughtN }, { onSuccess: () => { setMode(null); setBought("1"); } });
   }
 
   function confirmEmpty() {
+    if (empty.isPending) return;
     empty.mutate(item.id, { onSuccess: () => setMode(null) });
   }
 
