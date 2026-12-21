@@ -72,8 +72,9 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
       return;
     }
     // Send only what the user changed: an unchanged quantity would record a fake "contagem".
+    // Compare parsed values, so "05" against a displayed "5" is not a change.
     const changed = Object.fromEntries(
-      FIELDS.filter((f) => values[f.key].trim() !== initial[f.key].trim()).map((f) => [f.key, parsed.data[f.key] ?? ""])
+      FIELDS.filter((f) => String(parsed.data[f.key] ?? "") !== initial[f.key]).map((f) => [f.key, parsed.data[f.key] ?? ""])
     ) as Partial<StockItemFormValues>;
     if (Object.keys(changed).length === 0) return onClose();
     update.mutate({ id: item.id, data: changed }, { onSuccess: onClose });

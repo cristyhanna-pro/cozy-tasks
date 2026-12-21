@@ -154,7 +154,8 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
     ...(rest.days_per_unit !== undefined && { days_per_unit: rest.days_per_unit }),
   };
 
-  if (quantity !== undefined && quantity !== current.quantity) {
+  // The UI sends quantity only when the user changed the displayed estimate, so any given quantity is a real count.
+  if (quantity !== undefined) {
     const counted = await recordCount(ctx, current, "contagem", quantity, day.data);
     if ("error" in counted) return counted;
     // Manual days_per_unit wins over the freshly learned one.
