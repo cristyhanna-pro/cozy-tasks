@@ -76,6 +76,13 @@ export function DashboardView() {
   const [undoTask, setUndoTask] = useState<Task | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
+  const stopUndoTimer = useCallback(() => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+  }, []);
+  const startUndoTimer = useCallback(() => {
+    stopUndoTimer();
+    undoTimer.current = setTimeout(() => setUndoTask(null), 4000);
+  }, [stopUndoTimer]);
 
   // Pendentes agrupadas por categoria
   const pendingByCategory = useMemo(() => {
@@ -98,6 +105,7 @@ export function DashboardView() {
       updateTask.mutate({ id: task.id, data: { status: "todo" } });
       return;
     }
+    if (completingIds.has(task.id)) return; // double tap within the 400ms animation
     setCompletingIds(s => new Set([...s, task.id]));
     navigator.vibrate?.(15);
     setTimeout(() => {
@@ -105,12 +113,12 @@ export function DashboardView() {
       setPulseTs(Date.now());
       setUndoTask(task);
       if (undoTimer.current) clearTimeout(undoTimer.current);
-      undoTimer.current = setTimeout(() => setUndoTask(null), 4000);
+      startUndoTimer();
     }, 400);
     setTimeout(() => {
       setCompletingIds(s => { const n = new Set(s); n.delete(task.id); return n; });
     }, 600);
-  }, [updateTask]);
+  }, [updateTask, completingIds, startUndoTimer]);
 
   function handleUndo() {
     if (!undoTask) return;
@@ -599,10 +607,15 @@ export function DashboardView() {
         <BuySoonWidget />
       </div>
 
+      {/* Live region stays mounted so screen readers announce the toast. */}
+      <div role="status" aria-live="polite">
       <AnimatePresence>
         {undoTask && (
           <motion.div
-            role="status"
+            onMouseEnter={stopUndoTimer}
+            onMouseLeave={startUndoTimer}
+            onFocus={stopUndoTimer}
+            onBlur={startUndoTimer}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
@@ -638,6 +651,7 @@ export function DashboardView() {
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

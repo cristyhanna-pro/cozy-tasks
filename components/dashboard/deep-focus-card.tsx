@@ -82,7 +82,9 @@ export function DeepFocusCard() {
             const title = task?.title ?? item.title ?? "Tarefa";
             const priority = task?.priority ?? "medium";
             const pColor = PRIORITY_COLOR[priority] ?? "#2E4475";
-            const isDone = !!item.completed_at;
+            const linked = tasks.find(t => t.id === item.task_id);
+            // Done here or in the task list: both count.
+            const isDone = !!item.completed_at || linked?.status === "done";
 
             return (
               <motion.div
@@ -129,10 +131,17 @@ export function DeepFocusCard() {
                   {/* Concluir */}
                   <button
                     onClick={() => {
-                      complete.mutate({ id: item.id, completed: isDone });
                       // Keep the linked task in step, so the day's counter moves too.
-                      if (item.task_id) updateTask.mutate({ id: item.task_id, data: { status: isDone ? "todo" : "done" } });
-                      if (!isDone) navigator.vibrate?.(15);
+                      // Only write when its status actually changes: an update bumps updated_at,
+                      // which the dashboard reads as the completion date.
+                      if (isDone) {
+                        if (item.completed_at) complete.mutate({ id: item.id, completed: true });
+                        if (linked?.status === "done") updateTask.mutate({ id: linked.id, data: { status: "todo" } });
+                      } else {
+                        complete.mutate({ id: item.id, completed: false });
+                        if (linked) updateTask.mutate({ id: linked.id, data: { status: "done" } });
+                        navigator.vibrate?.(15);
+                      }
                     }}
                     aria-label={isDone ? "Desmarcar" : "Concluir"}
                     className="w-6 h-6 rounded-lg flex items-center justify-center transition-all"
