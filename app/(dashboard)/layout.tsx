@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -6,11 +7,9 @@ import { TopBar } from "@/components/layout/top-bar";
 import { CommandPalette } from "@/components/ui/command-palette";
 import { PageTransition } from "@/components/layout/page-transition";
 
-export default async function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+// Second auth check (proxy.ts is the first). Runs inside <Suspense> so it never
+// holds the page: a top-level await here blocked every navigation on a Supabase round trip.
+async function AuthGate() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -19,9 +18,20 @@ export default async function DashboardLayout({
   if (!user) {
     redirect("/login");
   }
+  return null;
+}
 
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <div className="min-h-screen flex" style={{ background: "transparent" }}>
+      <Suspense fallback={null}>
+        <AuthGate />
+      </Suspense>
+
       {/* Desktop sidebar */}
       <Sidebar />
 
