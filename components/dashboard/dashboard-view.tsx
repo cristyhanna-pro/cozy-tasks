@@ -2,16 +2,17 @@
 
 import { useMemo, useState, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { format, isToday, parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Star } from "lucide-react";
 import { BonsaiTree } from "@/components/dashboard/BonsaiTree";
 import { useTasks, useUpdateTask, useCreateTask } from "@/hooks/use-tasks";
 import { CATEGORY_ORDER } from "@/lib/validations/task";
 import { useUser } from "@/hooks/use-user";
-import { computeMetrics } from "@/utils/metrics";
+import { caredWeek, todayProgress } from "@/utils/metrics";
 import type { Task } from "@/types/database.types";
 import { BuySoonWidget } from "@/components/dashboard/buy-soon-widget";
+import { DeepFocusCard } from "@/components/dashboard/deep-focus-card";
 
 const QUOTES = [
   { text: "A execução separa os visionários dos realizadores.", script: "Anon." },
@@ -34,11 +35,6 @@ function greeting(name: string) {
   const h = new Date().getHours();
   const p = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   return `${p}, ${name.split(" ")[0]}`;
-}
-
-function getConsistencyGoal(): number {
-  if (typeof window === "undefined") return 70;
-  return parseInt(localStorage.getItem("cozy_consistency_goal") ?? "70");
 }
 
 function getReducedMotion(): boolean {
@@ -67,28 +63,19 @@ export function DashboardView() {
   const [pulseTs,       setPulseTs]       = useState<number>(0);
 
   // Configurações
-  const [consistencyGoal, setConsistencyGoal] = useState(70);
-  const [reducedMotion,   setReducedMotion]   = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   useEffect(() => {
-    setConsistencyGoal(getConsistencyGoal());
     setReducedMotion(getReducedMotion());
   }, []);
 
-  // Métricas
-  const metrics = useMemo(
-    () => computeMetrics(tasks, consistencyGoal),
-    [tasks, consistencyGoal]
-  );
+  // Progresso justo do dia + semana com folga
+  const progress = useMemo(() => todayProgress(tasks), [tasks]);
+  const week     = useMemo(() => caredWeek(tasks), [tasks]);
 
-  // Tarefas de hoje (mantido para o hero card)
-  const todayTasks = useMemo(() =>
-    tasks
-      .filter(t => t.due_date && isToday(parseISO(t.due_date)) && t.status !== "cancelled")
-      .sort((a, b) => {
-        const po: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
-        return (po[a.priority] ?? 2) - (po[b.priority] ?? 2);
-      }),
-  [tasks]);
+  // "Concluída · Desfazer"
+  const [undoTask, setUndoTask] = useState<Task | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
 
   // Pendentes agrupadas por categoria
   const pendingByCategory = useMemo(() => {
@@ -112,14 +99,27 @@ export function DashboardView() {
       return;
     }
     setCompletingIds(s => new Set([...s, task.id]));
+    navigator.vibrate?.(15);
     setTimeout(() => {
       updateTask.mutate({ id: task.id, data: { status: "done" } });
       setPulseTs(Date.now());
+      setUndoTask(task);
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+      undoTimer.current = setTimeout(() => setUndoTask(null), 4000);
     }, 400);
     setTimeout(() => {
       setCompletingIds(s => { const n = new Set(s); n.delete(task.id); return n; });
     }, 600);
   }, [updateTask]);
+
+  function handleUndo() {
+    if (!undoTask) return;
+    updateTask.mutate({ id: undoTask.id, data: { status: undoTask.status } });
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndoTask(null);
+  }
+
+  const visibleSections = pendingByCategory.filter(s => s.tasks.length > 0);
 
   // Captura rápida
   async function handleCapture(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -196,13 +196,13 @@ export function DashboardView() {
               height: "158px",
               marginTop: "-10px",
               marginRight: "-8px",
-              opacity: 0.82,
+              opacity: 1,
               mixBlendMode: "multiply" as React.CSSProperties["mixBlendMode"],
             }}
             aria-hidden
           >
             <BonsaiTree
-              completionRate={metrics.dailyRate}
+              completionRate={progress.freeDay ? 100 : progress.rate}
               pulse={pulseTs}
               reducedMotion={reducedMotion}
             />
@@ -215,6 +215,11 @@ export function DashboardView() {
         className="flex-1 max-w-3xl mx-auto w-full px-6 py-7 space-y-6"
         style={{ background: "transparent" }}
       >
+
+        {/* ── HOJE, SÓ ISSO ─────────────────────────────────────────────── */}
+        <div className="animate-appear">
+          <DeepFocusCard />
+        </div>
 
         {/* ── HERO CARD — foto de paisagem + progresso ───────────────────── */}
         <div className="animate-appear delay-1">
@@ -249,7 +254,7 @@ export function DashboardView() {
               userSelect: "none",
               textTransform: "uppercase",
             }}>
-              {!isLoading ? `${metrics.dailyRate}%` : ""}
+              {!isLoading && !progress.freeDay ? progress.done : ""}
             </div>
 
             {/* Top: label + badge de tarefas */}
@@ -263,23 +268,33 @@ export function DashboardView() {
                   color: "rgba(242,236,225,0.5)",
                   marginBottom: "10px",
                 }}>
-                  Progresso do Dia
+                  Hoje
                 </p>
                 <span style={{
                   fontFamily: "var(--font-display)",
                   fontWeight: 300,
-                  fontSize: "clamp(3rem, 8vw, 4.4rem)",
+                  fontSize: progress.freeDay ? "clamp(2.2rem, 6vw, 3.2rem)" : "clamp(3rem, 8vw, 4.4rem)",
                   textTransform: "uppercase",
                   letterSpacing: "0.04em",
                   lineHeight: 1,
-                  color: !isLoading && metrics.dailyRate >= 70 ? "var(--aura-gold)" : "#F2ECE1",
+                  color: !isLoading && progress.rate >= 70 ? "var(--aura-gold)" : "#F2ECE1",
                 }}>
-                  {isLoading ? "—" : `${metrics.dailyRate}%`}
+                  {isLoading ? "—" : progress.freeDay ? "Dia livre" : progress.done}
                 </span>
+                {!isLoading && !progress.freeDay && (
+                  <span style={{
+                    fontFamily: "var(--font-body)",
+                    fontSize: "14px",
+                    color: "rgba(242,236,225,0.75)",
+                    marginLeft: "10px",
+                  }}>
+                    {progress.done === 1 ? "feita hoje" : "feitas hoje"}
+                  </span>
+                )}
               </div>
 
               {/* Badge pill — Shihab style */}
-              {!isLoading && (
+              {!isLoading && !progress.freeDay && (
                 <div style={{
                   fontFamily: "var(--font-mono)",
                   fontSize: "11px",
@@ -292,7 +307,7 @@ export function DashboardView() {
                   whiteSpace: "nowrap",
                   flexShrink: 0,
                 }}>
-                  {todayTasks.filter(t => t.status === "done").length} / {todayTasks.length}
+                  {progress.open === 0 ? "tudo feito" : `faltam ${progress.open}`}
                 </div>
               )}
             </div>
@@ -307,40 +322,54 @@ export function DashboardView() {
             }}>
               <div style={{
                 height: "100%",
-                width: isLoading ? "0%" : `${metrics.dailyRate}%`,
-                background: metrics.dailyRate >= 70 ? "var(--aura-gold)" : "rgba(242,236,225,0.65)",
+                width: isLoading ? "0%" : progress.freeDay ? "100%" : `${progress.rate}%`,
+                background: progress.freeDay || progress.rate >= 70 ? "var(--aura-gold)" : "rgba(242,236,225,0.65)",
                 transition: "width 1.2s var(--ease-out-expo)",
                 borderRadius: "2px",
               }} />
             </div>
 
-            {/* Barras de ritmo semanal — mais altas */}
-            <div className="flex items-end gap-1 mb-5" style={{ height: "52px" }}>
-              {metrics.last7Days.map((d, i) => {
-                const h = Math.max(4, Math.round((d.rate / 100) * 48));
-                return (
-                  <div key={i} style={{
-                    flex: 1,
-                    height: `${h}px`,
-                    background: d.rate > 0 ? "rgba(242,236,225,0.55)" : "rgba(242,236,225,0.1)",
-                    alignSelf: "flex-end",
-                    borderRadius: "3px",
-                  }} />
-                );
-              })}
+            {/* Semana: dias cuidados, folgas e hoje */}
+            <div className="flex items-center justify-between mb-4" aria-hidden>
+              {week.days.map(d => (
+                <div key={d.date} className="flex flex-col items-center gap-1" style={{ flex: 1 }}>
+                  <span style={{
+                    width: "18px",
+                    height: "18px",
+                    borderRadius: "50%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "10px",
+                    background: d.state === "cared" ? "var(--aura-gold)" : "transparent",
+                    border: d.state === "cared"
+                      ? "none"
+                      : d.state === "today"
+                        ? "1.5px dashed rgba(242,236,225,0.7)"
+                        : "1px solid rgba(242,236,225,0.25)",
+                  }}>
+                    {d.state === "rest" ? "🍃" : ""}
+                  </span>
+                  <span style={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "9px",
+                    textTransform: "uppercase",
+                    color: "rgba(242,236,225,0.5)",
+                  }}>
+                    {format(parseISO(d.date), "EEEEE", { locale: ptBR })}
+                  </span>
+                </div>
+              ))}
             </div>
 
             {/* Rodapé: streak + acento script */}
             <div className="flex items-end justify-between gap-4">
               <span style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "9px",
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: "rgba(242,236,225,0.35)",
-                whiteSpace: "nowrap",
+                fontFamily: "var(--font-body)",
+                fontSize: "13px",
+                color: "rgba(242,236,225,0.8)",
               }}>
-                {!isLoading && `Seq. ${String(metrics.currentStreak).padStart(2, "0")}d · Média ${metrics.weeklyAvg}%`}
+                {!isLoading && `${week.cared} de 7 dias cuidados`}
               </span>
               <p style={{
                 fontFamily: "var(--font-script)",
@@ -349,7 +378,11 @@ export function DashboardView() {
                 textAlign: "right",
                 flexShrink: 0,
               }}>
-                {metrics.dailyRate >= 70 ? "Excelente ritmo!" : "Passo a passo."}
+                {progress.freeDay
+                  ? "Descansar também é cuidar."
+                  : progress.open === 0
+                    ? "Dia fechado. Que bom!"
+                    : progress.done > 0 ? "Você já começou." : "Uma coisa de cada vez."}
               </p>
             </div>
           </div>
@@ -414,7 +447,18 @@ export function DashboardView() {
 
         {/* ── 5 SEÇÕES POR CATEGORIA ───────────────────────────────────────── */}
         <div className="space-y-6">
-          {pendingByCategory.map(({ key, label, tasks: catTasks }, sectionIdx) => (
+          {!isLoading && visibleSections.length === 0 && (
+            <p style={{
+              fontFamily: "var(--font-script)",
+              fontSize: "1.1rem",
+              color: "var(--ink-3)",
+              textAlign: "center",
+              padding: "8px 0",
+            }}>
+              Tudo em dia.
+            </p>
+          )}
+          {(isLoading ? pendingByCategory.slice(0, 1) : visibleSections).map(({ key, label, tasks: catTasks }, sectionIdx) => (
             <section key={key} className="space-y-1">
               {/* Header da seção */}
               <div
@@ -448,19 +492,6 @@ export function DashboardView() {
                     <div key={i} className="h-10 animate-shimmer" style={{ border: "1px solid var(--border)" }} />
                   ))}
                 </div>
-              )}
-
-              {/* Empty state sutil */}
-              {!isLoading && catTasks.length === 0 && (
-                <p style={{
-                  fontFamily: "var(--font-script)",
-                  fontSize: "1rem",
-                  color: "var(--ink-3)",
-                  padding: "8px 0 12px",
-                  opacity: 0.6,
-                }}>
-                  Tudo em dia.
-                </p>
               )}
 
               {/* Task cards */}
@@ -567,6 +598,46 @@ export function DashboardView() {
         </div>
         <BuySoonWidget />
       </div>
+
+      <AnimatePresence>
+        {undoTask && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.2 }}
+            className="fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-50 flex items-center gap-4"
+            style={{
+              background: "var(--ink)",
+              color: "#F2ECE1",
+              borderRadius: "100px",
+              padding: "10px 12px 10px 18px",
+              fontFamily: "var(--font-body)",
+              fontSize: "14px",
+              boxShadow: "0 8px 24px rgba(10,15,28,0.2)",
+            }}
+          >
+            <span>Concluída</span>
+            <button
+              onClick={handleUndo}
+              style={{
+                fontFamily: "var(--font-body)",
+                fontSize: "14px",
+                fontWeight: 600,
+                color: "var(--aura-gold)",
+                background: "none",
+                border: "none",
+                padding: "6px 8px",
+                minHeight: "36px",
+                cursor: "pointer",
+              }}
+            >
+              Desfazer
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

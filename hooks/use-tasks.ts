@@ -47,7 +47,8 @@ export function useUpdateTask() {
       await qc.cancelQueries({ queryKey: ["tasks"] });
       const prev = qc.getQueryData<Task[]>(["tasks"]);
       qc.setQueryData<Task[]>(["tasks"], (old) =>
-        old?.map((t) => (t.id === id ? { ...t, ...data } : t)) ?? []
+        // updated_at doubles as the completion date for the dashboard counters
+        old?.map((t) => (t.id === id ? { ...t, ...data, updated_at: new Date().toISOString() } : t)) ?? []
       );
       return { prev };
     },

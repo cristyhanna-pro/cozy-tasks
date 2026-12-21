@@ -90,3 +90,61 @@ export function computeMetrics(tasks: Task[], consistencyGoal = 70): MetricsResu
     completedDaysMap,
   };
 }
+
+// ── Progresso justo do dia + semana com folga ──────────────────────────────
+// shortcut: tasks has no completed_at, so a done task's updated_at stands in for the
+// completion date; editing a done task later moves it. Add completed_at if that matters.
+
+function localDay(iso: string): string {
+  return format(new Date(iso), "yyyy-MM-dd");
+}
+
+function doneOn(task: Task, day: string): boolean {
+  return task.status === "done" && localDay(task.updated_at) === day;
+}
+
+export interface TodayProgress {
+  done: number;     // concluídas hoje (qualquer data de vencimento)
+  open: number;     // pendentes vencendo hoje ou atrasadas
+  rate: number;     // done / (done + open)
+  freeDay: boolean; // nada pendente para hoje e nada feito: dia livre, não "0%"
+}
+
+export function todayProgress(tasks: Task[], now = new Date()): TodayProgress {
+  const today = format(now, "yyyy-MM-dd");
+  let done = 0;
+  let open = 0;
+  for (const t of tasks) {
+    if (doneOn(t, today)) done++;
+    else if (t.status !== "done" && t.status !== "cancelled" && t.due_date && t.due_date.slice(0, 10) <= today) open++;
+  }
+  const total = done + open;
+  return { done, open, rate: total === 0 ? 0 : Math.round((done / total) * 100), freeDay: total === 0 };
+}
+
+export type DayCare = "cared" | "rest" | "today" | "open";
+
+export const REST_DAYS_PER_WEEK = 2;
+
+export interface CaredWeek {
+  days: { date: string; state: DayCare }[]; // últimos 7 dias, terminando hoje
+  cared: number;
+}
+
+// Um dia "cuidado" = pelo menos 1 tarefa concluída. Até 2 dias sem nada viram folga.
+export function caredWeek(tasks: Task[], now = new Date()): CaredWeek {
+  const caredDays = new Set<string>();
+  for (const t of tasks) if (t.status === "done") caredDays.add(localDay(t.updated_at));
+
+  let restLeft = REST_DAYS_PER_WEEK;
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = format(subDays(now, 6 - i), "yyyy-MM-dd");
+    let state: DayCare;
+    if (caredDays.has(date)) state = "cared";
+    else if (i === 6) state = "today";
+    else if (restLeft > 0) { restLeft--; state = "rest"; }
+    else state = "open";
+    return { date, state };
+  });
+  return { days, cared: days.filter(d => d.state === "cared").length };
+}

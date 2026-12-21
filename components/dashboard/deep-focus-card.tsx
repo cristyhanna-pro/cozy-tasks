@@ -6,7 +6,7 @@ import { Target, Zap, Check, X, Plus, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { useDailyFocus, useAddDeepFocus, useCompleteFocusItem, useRemoveFocusItem } from "@/hooks/use-focus";
-import { useTasks } from "@/hooks/use-tasks";
+import { useTasks, useUpdateTask } from "@/hooks/use-tasks";
 
 const PRIORITY_COLOR: Record<string, string> = {
   urgent: "#9B3A3A",
@@ -21,6 +21,7 @@ export function DeepFocusCard() {
   const addDeep = useAddDeepFocus();
   const complete = useCompleteFocusItem();
   const remove = useRemoveFocusItem();
+  const updateTask = useUpdateTask();
 
   const [showPicker, setShowPicker] = useState(false);
 
@@ -63,7 +64,7 @@ export function DeepFocusCard() {
           <Target size={14} color="#2E4475" />
         </div>
         <span className="font-ui text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: "rgba(46,68,117,0.7)" }}>
-          Foco Profundo
+          Hoje, só isso
         </span>
         <span
           className="ml-auto font-ui text-[10px] font-semibold px-2 py-0.5 rounded-full"
@@ -127,7 +128,13 @@ export function DeepFocusCard() {
 
                   {/* Concluir */}
                   <button
-                    onClick={() => complete.mutate({ id: item.id, completed: isDone })}
+                    onClick={() => {
+                      complete.mutate({ id: item.id, completed: isDone });
+                      // Keep the linked task in step, so the day's counter moves too.
+                      if (item.task_id) updateTask.mutate({ id: item.task_id, data: { status: isDone ? "todo" : "done" } });
+                      if (!isDone) navigator.vibrate?.(15);
+                    }}
+                    aria-label={isDone ? "Desmarcar" : "Concluir"}
                     className="w-6 h-6 rounded-lg flex items-center justify-center transition-all"
                     style={{
                       background: isDone ? "rgba(74,124,89,0.15)" : "rgba(74,124,89,0.08)",
@@ -164,7 +171,7 @@ export function DeepFocusCard() {
               {deepItems.length + i + 1}
             </span>
             <p className="font-body text-sm italic" style={{ color: "rgba(46,68,117,0.3)" }}>
-              Slot disponível
+              {deepItems.length + i === 0 ? "Escolha 1 coisa para hoje" : "Se der, mais uma"}
             </p>
           </div>
         ))}
@@ -182,7 +189,7 @@ export function DeepFocusCard() {
               }}
             >
               <Plus size={12} />
-              Adicionar foco profundo
+              Escolher da lista
               <ChevronDown size={11} className={clsx("transition-transform", showPicker && "rotate-180")} />
             </button>
 

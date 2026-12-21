@@ -10,12 +10,24 @@ import type { StockItem } from "@/types/database.types";
 
 type Field = keyof StockItemFormValues;
 
-const FIELDS: { key: Field; label: string; numeric?: boolean; min?: number }[] = [
+const FIELDS: { key: Field; label: string; hint?: string; numeric?: boolean; min?: number }[] = [
   { key: "name", label: "Nome" },
   { key: "category", label: "Categoria" },
-  { key: "quantity", label: "Quantidade", numeric: true, min: 0 },
-  { key: "days_per_unit", label: "Dias por unidade", numeric: true, min: 1 },
-  { key: "min_quantity", label: "Mínimo para avisar", numeric: true, min: 0 },
+  { key: "quantity", label: "Quantas você tem agora?", numeric: true, min: 0 },
+  {
+    key: "days_per_unit",
+    label: "Quanto tempo dura 1 unidade? (dias)",
+    hint: "Ex.: um pacote de café dura 10 dias → escreva 10. O app aprende com o tempo.",
+    numeric: true,
+    min: 1,
+  },
+  {
+    key: "min_quantity",
+    label: "Me avise quando restarem…",
+    hint: "Ex.: 2 → avisamos quando sobrarem 2.",
+    numeric: true,
+    min: 0,
+  },
 ];
 
 const inputStyle: React.CSSProperties = {
@@ -118,8 +130,14 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
                 onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
                 autoFocus={f.key === "name" && !item}
                 placeholder={f.key === "category" ? "Opcional" : undefined}
+                aria-describedby={f.hint ? `stock-${f.key}-hint` : undefined}
                 style={inputStyle}
               />
+              {f.hint && (
+                <p id={`stock-${f.key}-hint`} style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-3)", marginTop: "4px" }}>
+                  {f.hint}
+                </p>
+              )}
             </div>
           ))}
           {invalid && (
