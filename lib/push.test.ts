@@ -6,7 +6,7 @@ const { sendNotification, setVapidDetails } = vi.hoisted(() => ({
   setVapidDetails: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("web-push", () => ({ default: { sendNotification, setVapidDetails } }));
+vi.mock("web-push", () => ({ sendNotification, setVapidDetails }));
 
 import { sendPush } from "./push";
 

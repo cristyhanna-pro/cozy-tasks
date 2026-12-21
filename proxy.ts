@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_ROUTES = ["/", "/login", "/auth/callback"];
+const PUBLIC_ROUTES = ["/", "/login", "/auth/callback", "/api/cron/stock"]; // cron route authenticates itself via CRON_SECRET
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

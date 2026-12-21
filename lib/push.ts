@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import type { PushSubscriptionRow } from "@/types/database.types";
 
 export type PushPayload = { title: string; body: string; url: string };
