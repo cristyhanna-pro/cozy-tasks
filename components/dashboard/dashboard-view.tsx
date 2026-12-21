@@ -11,6 +11,7 @@ import { CATEGORY_ORDER } from "@/lib/validations/task";
 import { useUser } from "@/hooks/use-user";
 import { computeMetrics } from "@/utils/metrics";
 import type { Task } from "@/types/database.types";
+import { BuySoonWidget } from "@/components/dashboard/buy-soon-widget";
 
 const QUOTES = [
   { text: "A execução separa os visionários dos realizadores.", script: "Anon." },
@@ -564,6 +565,7 @@ export function DashboardView() {
             </section>
           ))}
         </div>
+        <BuySoonWidget />
       </div>
     </div>
   );
