@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { X } from "lucide-react";
 import { clsx } from "clsx";
-import { taskSchema, type TaskFormValues, PRIORITY_LABELS, STATUS_LABELS } from "@/lib/validations/task";
+import { taskSchema, type TaskFormValues, PRIORITY_LABELS, STATUS_LABELS, CATEGORY_LABELS } from "@/lib/validations/task";
 import { useCreateTask, useUpdateTask } from "@/hooks/use-tasks";
 import type { Task } from "@/types/database.types";
 
@@ -34,6 +34,7 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
       status: task?.status ?? "todo",
       priority: task?.priority ?? "medium",
       due_date: task?.due_date?.slice(0, 10) ?? defaultDueDate ?? "",
+      category: task?.category ?? "outros",
     },
   });
 
@@ -45,6 +46,7 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
         status: task.status,
         priority: task.priority,
         due_date: task.due_date?.slice(0, 10) ?? "",
+        category: task.category ?? "outros",
       });
     }
   }, [task, reset]);
@@ -157,6 +159,21 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
               </div>
             </div>
 
+            {/* Category */}
+            <div className="space-y-1.5">
+              <label className="font-ui text-xs font-medium text-warm-900/60 uppercase tracking-wider">
+                Categoria
+              </label>
+              <select
+                {...register("category")}
+                className="w-full px-4 py-3 bg-parchment-100 font-body text-sm text-warm-900 outline-none border border-transparent focus:border-primary-700/30 transition-colors"
+              >
+                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+
             {/* Due date */}
             <div className="space-y-1.5">
               <label className="font-ui text-xs font-medium text-warm-900/60 uppercase tracking-wider">
@@ -191,10 +208,11 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
                 fontFamily: "var(--font-ui)",
                 fontSize: "14px",
                 fontWeight: 500,
-                color: "rgba(30,35,40,0.6)",
-                background: "#F2ECE1",
+                color: "var(--ink-2)",
+                background: "var(--surface-2)",
                 border: "none",
                 cursor: "pointer",
+                borderRadius: "10px",
               }}
             >
               Cancelar
@@ -209,8 +227,9 @@ export function TaskForm({ task, onClose, defaultColumnId, defaultDueDate }: Tas
                 fontSize: "14px",
                 fontWeight: 500,
                 color: "white",
-                background: "#687886",
+                background: "var(--bg-olive)",
                 border: "none",
+                borderRadius: "10px",
                 cursor: isSubmitting ? "not-allowed" : "pointer",
                 opacity: isSubmitting ? 0.6 : 1,
               }}

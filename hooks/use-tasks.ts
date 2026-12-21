@@ -6,6 +6,11 @@ import { createTask, updateTask, deleteTask } from "@/actions/tasks";
 import type { Task } from "@/types/database.types";
 import type { TaskFormValues } from "@/lib/validations/task";
 
+type TaskUpdateData = Partial<TaskFormValues> & {
+  project_id?: string | null;
+  recurrence?: Task["recurrence"];
+};
+
 export function useTasks() {
   return useQuery({
     queryKey: ["tasks"],
@@ -24,17 +29,21 @@ export function useTasks() {
 export function useCreateTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (values: TaskFormValues) => createTask(values),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    mutationFn: ({ values, kanbanColumnId }: { values: TaskFormValues; kanbanColumnId?: string }) =>
+      createTask(values, kanbanColumnId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["kanban-tasks"] });
+    },
   });
 }
 
 export function useUpdateTask() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<TaskFormValues> }) =>
+    mutationFn: ({ id, data }: { id: string; data: TaskUpdateData }) =>
       updateTask(id, data),
-    onMutate: async ({ id, data }) => {
+    onMutate: async ({ id, data }: { id: string; data: TaskUpdateData }) => {
       await qc.cancelQueries({ queryKey: ["tasks"] });
       const prev = qc.getQueryData<Task[]>(["tasks"]);
       qc.setQueryData<Task[]>(["tasks"], (old) =>

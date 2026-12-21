@@ -5,8 +5,6 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  // Validate the `next` param — must be a relative path starting with /
-  // to prevent open-redirect abuse (e.g. ?next=//evil.com)
   const rawNext = searchParams.get("next") ?? "/dashboard";
   const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/dashboard";
 
@@ -29,8 +27,22 @@ export async function GET(request: NextRequest) {
       }
     );
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (!error && data?.session) {
+      const { session } = data;
+
+      // Persist Google refresh token so Calendar sync works past the first hour
+      if (session.provider_refresh_token) {
+        await supabase
+          .from("user_profiles")
+          .update({
+            google_refresh_token: session.provider_refresh_token,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", session.user.id);
+      }
+
       return NextResponse.redirect(`${origin}${next}`);
     }
   }

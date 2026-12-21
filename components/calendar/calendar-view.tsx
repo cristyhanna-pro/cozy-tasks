@@ -18,10 +18,10 @@ type ViewMode = "month" | "week";
 const WEEKDAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 
 const PRIO_DOT: Record<string, string> = {
-  urgent: "#9B3A3A",
-  high:   "#687886",
-  medium: "#B45309",
-  low:    "rgba(30,35,40,0.3)",
+  urgent: "#C94040",
+  high:   "#E07B3A",
+  medium: "#E6B84E",
+  low:    "#5A7D35",
 };
 
 const PRIO_LABEL: Record<string, string> = {
@@ -137,38 +137,25 @@ export function CalendarView() {
     <>
       <div className="flex flex-col min-h-screen" style={{ background: "transparent" }}>
 
-        {/* ── BANNER ARDÓSIA ────────────────────────────────────────────────── */}
-        <div style={{ background: "var(--bg-slate-gradient)" }}>
-          <div className="max-w-2xl mx-auto px-6 pt-7 pb-0 animate-fade-up">
-
-            {/* FIG. 03 */}
-            <p style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "9px",
-              letterSpacing: "0.3em",
-              textTransform: "uppercase",
-              color: "rgba(242, 236, 225, 0.35)",
-              marginBottom: "8px",
-            }}>
-              FIG. 03 — MAPA TEMPORAL
-            </p>
+        {/* ── HEADER CREME ───────────────────────────────────────────────────── */}
+        <div className="max-w-2xl mx-auto w-full px-6 pt-8 pb-0 animate-fade-up">
 
             {/* Título + controles */}
             <div className="flex items-end justify-between gap-4 pb-5">
               <div className="flex items-center gap-3">
                 <button onClick={prev} aria-label="Anterior"
                   className="transition-opacity hover:opacity-70"
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "#F2ECE1" }}>
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink)" }}>
                   <ChevronLeft size={20} />
                 </button>
 
                 <h1 style={{
                   fontFamily: "var(--font-display)",
-                  fontWeight: 300,
+                  fontWeight: 800,
                   fontSize: "clamp(1.6rem, 4vw, 2.8rem)",
                   letterSpacing: "0.06em",
                   lineHeight: 0.9,
-                  color: "#F2ECE1",
+                  color: "var(--ink)",
                   textTransform: "capitalize",
                 }}>
                   {headerLabel}
@@ -176,14 +163,14 @@ export function CalendarView() {
 
                 <button onClick={next} aria-label="Próximo"
                   className="transition-opacity hover:opacity-70"
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "#F2ECE1" }}>
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink)" }}>
                   <ChevronRight size={20} />
                 </button>
               </div>
 
               {/* Toggle Mês/Semana + Nova Tarefa */}
               <div className="flex items-center gap-3">
-                <div style={{ display: "flex", border: "1px solid rgba(242,236,225,0.22)" }}>
+                <div style={{ display: "flex", border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden" }}>
                   {(["month", "week"] as ViewMode[]).map(m => (
                     <button key={m} onClick={() => setViewMode(m)}
                       style={{
@@ -191,8 +178,8 @@ export function CalendarView() {
                         fontSize: "9px",
                         letterSpacing: "0.14em",
                         textTransform: "uppercase",
-                        color: viewMode === m ? "var(--bg-paper-flat)" : "rgba(242,236,225,0.5)",
-                        background: viewMode === m ? "rgba(242,236,225,0.9)" : "transparent",
+                        color: viewMode === m ? "white" : "var(--ink-3)",
+                        background: viewMode === m ? "var(--bg-olive)" : "transparent",
                         border: "none",
                         cursor: "pointer",
                         padding: "5px 10px",
@@ -211,9 +198,10 @@ export function CalendarView() {
                     fontSize: "10px",
                     letterSpacing: "0.14em",
                     textTransform: "uppercase",
-                    color: "#F2ECE1",
-                    background: "rgba(242, 236, 225, 0.12)",
-                    border: "1px solid rgba(242, 236, 225, 0.22)",
+                    color: "var(--ink)",
+                    background: "none",
+                    border: "1px solid var(--border-strong)",
+                    borderRadius: "8px",
                     padding: "6px 12px",
                     cursor: "pointer",
                   }}>
@@ -225,7 +213,7 @@ export function CalendarView() {
             {/* Dias da semana */}
             <div
               className="grid grid-cols-7"
-              style={{ borderTop: "1px solid rgba(242, 236, 225, 0.14)" }}
+              style={{ borderTop: "1px solid var(--border)" }}
             >
               {WEEKDAYS.map(day => (
                 <div key={day} className="py-2 text-center" style={{
@@ -233,14 +221,107 @@ export function CalendarView() {
                   fontSize: "9px",
                   letterSpacing: "0.14em",
                   textTransform: "uppercase",
-                  color: "rgba(242, 236, 225, 0.4)",
+                  color: "var(--ink-3)",
                 }}>
                   {day}
                 </div>
               ))}
             </div>
-          </div>
         </div>
+
+        {/* ── FAIXA SEMANAL HORIZONTAL (Shihab schedule-inspired) ─────────── */}
+        {(() => {
+          const today = new Date();
+          const stripStart = startOfWeek(today, { weekStartsOn: 0 });
+          const weekDays = eachDayOfInterval({ start: stripStart, end: addDays(stripStart, 6) });
+
+          return (
+            <div
+              style={{
+                background: "var(--surface)",
+                borderTop: "1px solid var(--border)",
+                borderBottom: "1px solid var(--border)",
+              }}
+            >
+              <div className="max-w-2xl mx-auto">
+                <div className="grid grid-cols-7">
+                  {weekDays.map((day) => {
+                    const isT = isToday(day);
+                    const isSelected = selectedDate ? isSameDay(day, selectedDate) : false;
+                    const dayKey = format(day, "yyyy-MM-dd");
+                    const dayTaskList = tasksByDate.get(dayKey) ?? [];
+                    const allDone = dayTaskList.length > 0 && dayTaskList.every(t => t.status === "done");
+
+                    return (
+                      <button
+                        key={day.toISOString()}
+                        onClick={() => {
+                          const newDate = isSelected ? null : day;
+                          setSelectedDate(newDate);
+                          if (newDate) setCurrentDate(newDate);
+                        }}
+                        className="flex flex-col items-center pt-3 pb-3 transition-colors"
+                        style={{
+                          background: isSelected ? "rgba(58,84,34,0.06)" : "transparent",
+                          borderTop: "none",
+                          borderLeft: "none",
+                          borderRight: "none",
+                          borderBottom: isSelected ? "2px solid var(--accent)" : "2px solid transparent",
+                          cursor: "pointer",
+                          outline: "none",
+                        }}
+                      >
+                        <span style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: "8px",
+                          letterSpacing: "0.1em",
+                          textTransform: "uppercase",
+                          color: isT ? "var(--accent)" : "var(--ink-3)",
+                          marginBottom: "5px",
+                          display: "block",
+                        }}>
+                          {format(day, "EEE", { locale: ptBR }).toUpperCase().slice(0, 3)}
+                        </span>
+                        <span style={{
+                          fontFamily: "var(--font-display)",
+                          fontWeight: isT ? 800 : 400,
+                          fontSize: "1.3rem",
+                          letterSpacing: "0.04em",
+                          lineHeight: 1,
+                          color: isT
+                            ? "white"
+                            : isSelected
+                            ? "var(--accent)"
+                            : "var(--ink-2)",
+                          background: isT ? "var(--bg-olive)" : "transparent",
+                          borderRadius: isT ? "50%" : "0",
+                          width: isT ? "32px" : "auto",
+                          height: isT ? "32px" : "auto",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}>
+                          {format(day, "d")}
+                        </span>
+                        <div style={{ marginTop: "5px", height: "5px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          {dayTaskList.length > 0 && (
+                            <span style={{
+                              width: "4px",
+                              height: "4px",
+                              borderRadius: "50%",
+                              background: allDone ? "var(--accent)" : "var(--ink-3)",
+                              display: "block",
+                            }} />
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* ── GRADE ─────────────────────────────────────────────────────────── */}
         <div className="max-w-2xl mx-auto w-full px-6 py-4 space-y-4 animate-appear delay-1">
@@ -281,14 +362,14 @@ export function CalendarView() {
                   className="relative flex flex-col items-center pt-2 pb-1.5 cursor-pointer transition-colors"
                   style={{
                     minHeight: viewMode === "week" ? "96px" : "72px",
-                    borderRight: "1px solid var(--hairline-paper)",
-                    borderBottom: "1px solid var(--hairline-paper)",
+                    borderRight: "1px solid var(--border)",
+                    borderBottom: "1px solid var(--border)",
                     background: isDragOver
-                      ? "rgba(104,120,134,0.12)"
+                      ? "rgba(58,84,34,0.08)"
                       : isSelected
-                      ? "rgba(104,120,134,0.08)"
+                      ? "rgba(58,84,34,0.05)"
                       : !isCurrentMonth
-                      ? "rgba(242,236,225,0.5)"
+                      ? "rgba(26,26,26,0.03)"
                       : "transparent",
                     outline: isDragOver ? "1px solid var(--accent)" : "none",
                     outlineOffset: "-1px",
@@ -327,13 +408,14 @@ export function CalendarView() {
                         justifyContent: "center",
                         fontFamily: "var(--font-mono)",
                         fontSize: "11px",
-                        fontWeight: isT ? 600 : 400,
+                        fontWeight: isT ? 700 : 400,
                         color: isT
-                          ? "var(--bg-paper-flat)"
+                          ? "white"
                           : !isCurrentMonth
                           ? "var(--ink-3)"
                           : "var(--ink)",
-                        background: isT ? "var(--accent)" : "transparent",
+                        background: isT ? "var(--bg-olive)" : "transparent",
+                        borderRadius: isT ? "50%" : "0",
                       }}
                     >
                       {format(day, "d")}
@@ -531,8 +613,9 @@ export function CalendarView() {
         aria-label="Nova tarefa"
         className="md:hidden fixed bottom-20 right-4 w-14 h-14 text-white flex items-center justify-center z-40 transition-all hover:opacity-90"
         style={{
-          background: "var(--bg-slate-gradient)",
+          background: "var(--bg-olive)",
           border: "none",
+          borderRadius: "50%",
         }}
       >
         <Plus size={24} />

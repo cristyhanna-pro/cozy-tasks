@@ -1,0 +1,7 @@
+# Coloque aqui suas gravuras editoriais:
+# - hero-plate.png   → banner do Início
+# - calendar-plate.png → cabeçalho do Calendário
+#
+# Tratamento automático por ArchivalPlate.tsx:
+# - Sobre papel:  grayscale + contrast + sepia + mix-blend-mode: multiply
+# - Sobre ardósia: grayscale + contrast + mix-blend-mode: luminosity

@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/layout/sidebar";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { TopBar } from "@/components/layout/top-bar";
+import { CommandPalette } from "@/components/ui/command-palette";
+import { PageTransition } from "@/components/layout/page-transition";
 
 export default async function DashboardLayout({
   children,
@@ -19,7 +21,7 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-parchment-100 flex">
+    <div className="min-h-screen flex" style={{ background: "transparent" }}>
       {/* Desktop sidebar */}
       <Sidebar />
 
@@ -30,12 +32,15 @@ export default async function DashboardLayout({
 
         {/* Page content — padded bottom on mobile for bottom nav */}
         <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
 
       {/* Mobile bottom navigation */}
       <BottomNav />
+
+      {/* Global Ctrl+K command palette */}
+      <CommandPalette />
     </div>
   );
 }

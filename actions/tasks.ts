@@ -10,6 +10,31 @@ import {
 } from "@/lib/google/calendar";
 import type { Task } from "@/types/database.types";
 
+async function refreshGoogleAccessToken(refreshToken: string): Promise<string | null> {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) return null;
+
+  try {
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token",
+      }).toString(),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as { access_token?: string };
+    return data.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function getCalendarContext() {
   const supabase = await createClient();
   const [{ data: { user } }, { data: { session } }] = await Promise.all([
@@ -21,20 +46,27 @@ async function getCalendarContext() {
 
   const { data: profile } = await supabase
     .from("user_profiles")
-    .select("google_calendar_enabled, google_calendar_id")
+    .select("google_calendar_enabled, google_refresh_token")
     .eq("id", user.id)
     .single();
+
+  // Fresh session has provider_token; after expiry use the stored refresh token
+  let providerToken = session?.provider_token ?? null;
+
+  if (!providerToken && profile?.google_refresh_token) {
+    providerToken = await refreshGoogleAccessToken(profile.google_refresh_token);
+  }
 
   return {
     supabase,
     user,
-    providerToken: session?.provider_token ?? null,
+    providerToken,
     calendarEnabled: profile?.google_calendar_enabled ?? false,
-    calendarId: profile?.google_calendar_id ?? "primary",
+    calendarId: "primary",
   };
 }
 
-export async function createTask(data: unknown) {
+export async function createTask(data: unknown, kanbanColumnId?: string) {
   const ctx = await getCalendarContext();
   if (!ctx) return { error: "Não autenticado" };
   const { supabase, user, providerToken, calendarEnabled, calendarId } = ctx;
@@ -51,13 +83,14 @@ export async function createTask(data: unknown) {
       status: parsed.data.status,
       priority: parsed.data.priority,
       due_date: parsed.data.due_date ?? null,
+      category: parsed.data.category ?? "outros",
+      kanban_column_id: kanbanColumnId ?? null,
     })
     .select()
     .single();
 
   if (error) return { error: error.message };
 
-  // Sync to Google Calendar if enabled and task has a due date
   if (calendarEnabled && providerToken && task.due_date) {
     const eventId = await createCalendarEvent(providerToken, task as Task, calendarId);
     if (eventId) {
@@ -69,7 +102,8 @@ export async function createTask(data: unknown) {
   }
 
   revalidatePath("/tasks");
-  revalidatePath("/kanban");
+  revalidatePath("/dashboard");
+  revalidatePath("/calendar");
   return { task };
 }
 
@@ -81,6 +115,8 @@ export async function updateTask(id: string, data: unknown) {
   const parsed = taskSchema.partial().safeParse(data);
   if (!parsed.success) return { error: "Dados inválidos" };
 
+  const extra = data as Record<string, unknown>;
+
   const { data: task, error } = await supabase
     .from("tasks")
     .update({
@@ -89,6 +125,9 @@ export async function updateTask(id: string, data: unknown) {
       ...(parsed.data.status !== undefined && { status: parsed.data.status }),
       ...(parsed.data.priority !== undefined && { priority: parsed.data.priority }),
       ...(parsed.data.due_date !== undefined && { due_date: parsed.data.due_date ?? null }),
+      ...(parsed.data.category !== undefined && { category: parsed.data.category }),
+      ...("project_id" in extra && { project_id: (extra.project_id as string | null) ?? null }),
+      ...("recurrence" in extra && { recurrence: (extra.recurrence as "daily" | "weekly" | "monthly" | "custom" | null) ?? null }),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
@@ -98,7 +137,6 @@ export async function updateTask(id: string, data: unknown) {
 
   if (error) return { error: error.message };
 
-  // Sync calendar event if enabled
   if (calendarEnabled && providerToken && task) {
     const typedTask = task as Task;
     if (typedTask.google_event_id && typedTask.due_date) {
@@ -115,7 +153,8 @@ export async function updateTask(id: string, data: unknown) {
   }
 
   revalidatePath("/tasks");
-  revalidatePath("/kanban");
+  revalidatePath("/dashboard");
+  revalidatePath("/calendar");
   return { task };
 }
 
@@ -124,7 +163,6 @@ export async function deleteTask(id: string) {
   if (!ctx) return { error: "Não autenticado" };
   const { supabase, user, providerToken, calendarEnabled, calendarId } = ctx;
 
-  // Fetch task first to get google_event_id
   const { data: task } = await supabase
     .from("tasks")
     .select("google_event_id")
@@ -140,16 +178,20 @@ export async function deleteTask(id: string) {
 
   if (error) return { error: error.message };
 
-  // Remove calendar event if it exists
   if (calendarEnabled && providerToken && task?.google_event_id) {
     await deleteCalendarEvent(providerToken, task.google_event_id, calendarId);
   }
 
   revalidatePath("/tasks");
-  revalidatePath("/kanban");
+  revalidatePath("/dashboard");
+  revalidatePath("/calendar");
   return { success: true };
 }
 
 export async function toggleTaskStatus(id: string, done: boolean) {
   return updateTask(id, { status: done ? "done" : "todo" });
+}
+
+export async function completeTask(id: string) {
+  return updateTask(id, { status: "done" });
 }

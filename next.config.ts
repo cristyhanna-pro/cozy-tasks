@@ -31,7 +31,7 @@ const securityHeaders = [
       "font-src 'self' https://fonts.gstatic.com",
       // Supabase + Google OAuth
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com",
-      "img-src 'self' data: https://*.googleusercontent.com https://*.supabase.co",
+      "img-src 'self' data: https://*.googleusercontent.com https://*.supabase.co https://picsum.photos",
       "frame-ancestors 'none'",
     ].join("; "),
   },

@@ -6,6 +6,7 @@ export const taskSchema = z.object({
   status: z.enum(["todo", "in_progress", "done", "cancelled"]),
   priority: z.enum(["low", "medium", "high", "urgent"]),
   due_date: z.string().date("Data inválida").optional(),
+  category: z.enum(["domestico", "estudos", "trabalho", "compromissos", "outros"]),
 });
 
 export type TaskFormValues = z.infer<typeof taskSchema>;
@@ -30,3 +31,19 @@ export const PRIORITY_COLORS: Record<string, string> = {
   high: "text-danger bg-danger/10",
   urgent: "text-danger bg-danger/20 font-semibold",
 };
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  domestico:    "Doméstico",
+  estudos:      "Estudos",
+  trabalho:     "Trabalho",
+  compromissos: "Compromissos",
+  outros:       "Outros",
+};
+
+export const CATEGORY_ORDER: Array<{ key: string; label: string }> = [
+  { key: "domestico",    label: "Doméstico" },
+  { key: "estudos",      label: "Estudos" },
+  { key: "trabalho",     label: "Trabalho" },
+  { key: "compromissos", label: "Compromissos" },
+  { key: "outros",       label: "Outros" },
+];

@@ -14,10 +14,10 @@ type Tab      = "todo" | "done";
 type PrioFilter = "all" | "urgent" | "high" | "medium" | "low";
 
 const PRIO_DOT: Record<string, string> = {
-  urgent: "#9B3A3A",
-  high:   "#687886",
-  medium: "#B45309",
-  low:    "rgba(30,35,40,0.3)",
+  urgent: "#C94040",
+  high:   "#E07B3A",
+  medium: "#E6B84E",
+  low:    "#5A7D35",
 };
 
 const PRIO_LABEL: Record<string, string> = {
@@ -34,8 +34,9 @@ export function TasksView() {
 
   const [tab,         setTab]         = useState<Tab>("todo");
   const [prioFilter,  setPrioFilter]  = useState<PrioFilter>("all");
-  const [isFormOpen,  setIsFormOpen]  = useState(false);
-  const [drawerTask,  setDrawerTask]  = useState<Task | null>(null);
+  const [isFormOpen,   setIsFormOpen]   = useState(false);
+  const [drawerTaskId, setDrawerTaskId] = useState<string | null>(null);
+  const drawerTask = tasks.find(t => t.id === drawerTaskId) ?? null;
 
   // Tinta Viva state
   const [completingIds, setCompletingIds] = useState<Set<string>>(new Set());
@@ -72,32 +73,19 @@ export function TasksView() {
     <>
       <div className="flex flex-col min-h-screen" style={{ background: "transparent" }}>
 
-        {/* ── BANNER ARDÓSIA ────────────────────────────────────────────────── */}
-        <div style={{ background: "var(--bg-slate-gradient)" }}>
-          <div className="max-w-2xl mx-auto px-6 pt-7 pb-0 animate-fade-up">
-
-            {/* FIG. 02 */}
-            <p style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "9px",
-              letterSpacing: "0.3em",
-              textTransform: "uppercase",
-              color: "rgba(242, 236, 225, 0.35)",
-              marginBottom: "8px",
-            }}>
-              FIG. 02 — ARQUIVO DE TAREFAS
-            </p>
+        {/* ── HEADER CREME ───────────────────────────────────────────────────── */}
+        <div className="max-w-2xl mx-auto w-full px-6 pt-8 pb-0 animate-fade-up">
 
             {/* Título + botão */}
             <div className="flex items-end justify-between gap-4 pb-5">
               <h1 style={{
                 fontFamily: "var(--font-display)",
-                fontWeight: 300,
+                fontWeight: 800,
                 fontSize: "clamp(2.4rem, 5vw, 3.6rem)",
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
                 lineHeight: 0.9,
-                color: "#F2ECE1",
+                color: "var(--ink)",
               }}>
                 Tarefas
               </h1>
@@ -110,10 +98,12 @@ export function TasksView() {
                   fontSize: "10px",
                   letterSpacing: "0.18em",
                   textTransform: "uppercase",
-                  color: "#F2ECE1",
-                  background: "rgba(242, 236, 225, 0.12)",
-                  border: "1px solid rgba(242, 236, 225, 0.22)",
+                  color: "var(--ink)",
+                  background: "none",
+                  border: "1px solid var(--border-strong)",
                   padding: "8px 16px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
                 }}
               >
                 <Plus size={12} />
@@ -122,7 +112,7 @@ export function TasksView() {
             </div>
 
             {/* Sub-abas */}
-            <div className="flex" style={{ borderTop: "1px solid rgba(242, 236, 225, 0.14)" }}>
+            <div className="flex" style={{ borderBottom: "1px solid var(--border)" }}>
               {([["todo", "A Fazer", todoTasks.length], ["done", "Feito", doneTasks.length]] as const).map(([t, label, count]) => (
                 <button
                   key={t}
@@ -133,18 +123,19 @@ export function TasksView() {
                     fontSize: "10px",
                     letterSpacing: "0.18em",
                     textTransform: "uppercase",
-                    color: tab === t ? "#F2ECE1" : "rgba(242, 236, 225, 0.4)",
+                    color: tab === t ? "var(--ink)" : "var(--ink-3)",
                     background: "none",
                     border: "none",
-                    borderBottom: tab === t ? "2px solid #F2ECE1" : "2px solid transparent",
+                    borderBottom: tab === t ? "2px solid var(--accent)" : "2px solid transparent",
                     cursor: "pointer",
+                    marginBottom: "-1px",
                   }}
                 >
                   {label}
                   <span style={{
                     fontFamily: "var(--font-mono)",
                     fontSize: "9px",
-                    color: tab === t ? "rgba(242,236,225,0.7)" : "rgba(242,236,225,0.25)",
+                    color: tab === t ? "var(--ink-2)" : "var(--ink-3)",
                     minWidth: "16px",
                     textAlign: "center",
                   }}>
@@ -153,7 +144,6 @@ export function TasksView() {
                 </button>
               ))}
             </div>
-          </div>
         </div>
 
         {/* ── CONTEÚDO ─────────────────────────────────────────────────────── */}
@@ -215,28 +205,45 @@ export function TasksView() {
 
           {/* Empty state */}
           {!isLoading && displayTasks.length === 0 && (
-            <div className="py-16 flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center pt-8 pb-6">
+              <svg width="180" height="216" viewBox="0 0 200 240" fill="none" aria-hidden style={{ opacity: 0.6, mixBlendMode: "multiply" }}>
+                <path d="M100 230 C100 200, 95 170, 100 140 C105 110, 100 80, 100 50" stroke="#6B8C4F" strokeWidth="3" strokeLinecap="round"/>
+                <ellipse cx="72" cy="180" rx="22" ry="12" fill="#7A9E5A" transform="rotate(-40 72 180)" opacity="0.8"/>
+                <ellipse cx="65" cy="155" rx="20" ry="11" fill="#8FB567" transform="rotate(-50 65 155)" opacity="0.75"/>
+                <ellipse cx="70" cy="130" rx="18" ry="10" fill="#6B8C4F" transform="rotate(-45 70 130)" opacity="0.7"/>
+                <ellipse cx="68" cy="108" rx="16" ry="9" fill="#7A9E5A" transform="rotate(-55 68 108)" opacity="0.65"/>
+                <ellipse cx="72" cy="88" rx="14" ry="8" fill="#8FB567" transform="rotate(-40 72 88)" opacity="0.6"/>
+                <ellipse cx="128" cy="175" rx="22" ry="12" fill="#6B8C4F" transform="rotate(40 128 175)" opacity="0.8"/>
+                <ellipse cx="135" cy="150" rx="20" ry="11" fill="#7A9E5A" transform="rotate(50 135 150)" opacity="0.75"/>
+                <ellipse cx="130" cy="125" rx="18" ry="10" fill="#8FB567" transform="rotate(45 130 125)" opacity="0.7"/>
+                <ellipse cx="132" cy="104" rx="16" ry="9" fill="#6B8C4F" transform="rotate(55 132 104)" opacity="0.65"/>
+                <ellipse cx="128" cy="84" rx="14" ry="8" fill="#7A9E5A" transform="rotate(40 128 84)" opacity="0.6"/>
+                <ellipse cx="92" cy="60" rx="12" ry="7" fill="#8FB567" transform="rotate(-30 92 60)" opacity="0.6"/>
+                <ellipse cx="110" cy="55" rx="12" ry="7" fill="#6B8C4F" transform="rotate(35 110 55)" opacity="0.6"/>
+              </svg>
               <p style={{
                 fontFamily: "var(--font-script)",
-                fontSize: "1.2rem",
+                fontSize: "1.3rem",
                 color: "var(--ink-3)",
+                marginTop: "8px",
               }}>
                 {tab === "todo" ? "Nada pendente. Aproveite." : "Nenhuma tarefa concluída ainda."}
               </p>
               {tab === "todo" && (
                 <button
                   onClick={() => setIsFormOpen(true)}
-                  className="flex items-center gap-2 transition-opacity hover:opacity-70"
+                  className="flex items-center gap-2 transition-opacity hover:opacity-80 mt-4"
                   style={{
                     fontFamily: "var(--font-mono)",
                     fontSize: "10px",
                     letterSpacing: "0.18em",
                     textTransform: "uppercase",
-                    color: "var(--ink-3)",
-                    background: "none",
+                    color: "white",
+                    background: "var(--bg-olive)",
                     border: "none",
+                    borderRadius: "10px",
                     cursor: "pointer",
-                    padding: 0,
+                    padding: "10px 20px",
                   }}
                 >
                   <Plus size={12} />
@@ -261,18 +268,26 @@ export function TasksView() {
                   exit={{ opacity: 0, x: -16, transition: { duration: 0.2 } }}
                   transition={{ duration: 0.22 }}
                 >
+                  {/* Task card — Shihab style */}
                   <div
-                    className="group flex items-center gap-3 py-3"
-                    style={{ borderBottom: "1px solid var(--hairline-paper)" }}
+                    className="group flex items-center gap-3"
+                    style={{
+                      padding: "14px 16px",
+                      background: isDone ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.72)",
+                      borderRadius: "14px",
+                      marginBottom: "8px",
+                      borderLeft: `3px solid ${PRIO_DOT[task.priority]}`,
+                    }}
                   >
-                    {/* Checkbox quadrado */}
+                    {/* Checkbox circular */}
                     <button
                       onClick={() => handleToggle(task)}
                       className="shrink-0 flex items-center justify-center transition-all"
                       style={{
-                        width: "14px",
-                        height: "14px",
-                        border: `1px solid ${isDone || isCompleting ? "var(--accent)" : "var(--ink)"}`,
+                        width: "20px",
+                        height: "20px",
+                        borderRadius: "50%",
+                        border: `1.5px solid ${isDone || isCompleting ? "var(--accent)" : "rgba(30,35,40,0.28)"}`,
                         background: isDone || isCompleting ? "var(--accent)" : "transparent",
                         cursor: "pointer",
                         flexShrink: 0,
@@ -280,24 +295,15 @@ export function TasksView() {
                       aria-label={isDone ? "Desmarcar" : "Concluir"}
                     >
                       {(isDone || isCompleting) && (
-                        <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
-                          <path d="M1 3L3 5L7 1" stroke="#F2ECE1" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+                        <svg width="9" height="7" viewBox="0 0 8 6" fill="none">
+                          <path d="M1 3L3 5L7 1" stroke="#F2ECE1" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       )}
                     </button>
 
-                    {/* Ponto de prioridade */}
-                    <span style={{
-                      width: "5px",
-                      height: "5px",
-                      background: PRIO_DOT[task.priority],
-                      display: "inline-block",
-                      flexShrink: 0,
-                    }} />
-
-                    {/* Título — clica para abrir drawer */}
+                    {/* Título + data */}
                     <button
-                      onClick={() => setDrawerTask(task)}
+                      onClick={() => setDrawerTaskId(task.id)}
                       className="flex-1 text-left relative overflow-hidden"
                       style={{
                         fontFamily: "var(--font-body)",
@@ -333,7 +339,7 @@ export function TasksView() {
                       )}
                     </button>
 
-                    {/* Data */}
+                    {/* Data — pill */}
                     {task.due_date && (
                       <span
                         className="shrink-0"
@@ -342,6 +348,9 @@ export function TasksView() {
                           fontSize: "10px",
                           letterSpacing: "0.08em",
                           color: "var(--ink-3)",
+                          background: "rgba(30,35,40,0.06)",
+                          padding: "3px 8px",
+                          borderRadius: "100px",
                         }}
                       >
                         {format(parseISO(task.due_date), "dd MMM", { locale: ptBR })}
@@ -377,8 +386,9 @@ export function TasksView() {
         aria-label="Nova tarefa"
         className="md:hidden fixed bottom-20 right-4 w-14 h-14 text-white flex items-center justify-center z-40 transition-all hover:opacity-90"
         style={{
-          background: "var(--bg-slate-gradient)",
+          background: "var(--bg-olive)",
           border: "none",
+          borderRadius: "50%",
         }}
       >
         <Plus size={24} />
@@ -388,7 +398,7 @@ export function TasksView() {
 
       <AnimatePresence>
         {drawerTask && (
-          <TaskDrawer task={drawerTask} onClose={() => setDrawerTask(null)} />
+          <TaskDrawer task={drawerTask} onClose={() => setDrawerTaskId(null)} />
         )}
       </AnimatePresence>
     </>

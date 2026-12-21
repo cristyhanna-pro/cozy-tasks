@@ -1,32 +1,39 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Lato, Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Big_Shoulders,
+  Pinyon_Script,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { SwRegister } from "@/components/sw-register";
 
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
+const bigShoulders = Big_Shoulders({
+  variable: "--font-big-shoulders",
+  subsets: ["latin"],
+  weight: ["200", "300", "400"],
+  display: "swap",
+});
+
+const pinyonScript = Pinyon_Script({
+  variable: "--font-pinyon",
+  subsets: ["latin"],
+  weight: ["400"],
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 
-const lato = Lato({
-  variable: "--font-lato",
-  subsets: ["latin"],
-  weight: ["300", "400", "700"],
-  display: "swap",
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
+const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
+  weight: ["300", "400", "500"],
   display: "swap",
 });
 
@@ -42,7 +49,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2E4475",
+  themeColor: "#F2ECE1",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -52,11 +59,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${cormorant.variable} ${lato.variable} ${inter.variable} ${jetbrains.variable} h-full`}
+      className={`${bigShoulders.variable} ${pinyonScript.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col antialiased">
         <Providers>{children}</Providers>
+        <SwRegister />
       </body>
     </html>
   );

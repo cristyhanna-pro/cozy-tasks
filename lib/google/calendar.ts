@@ -2,10 +2,7 @@ import { google } from "googleapis";
 import type { Task } from "@/types/database.types";
 
 function getClient(accessToken: string) {
-  const auth = new google.auth.OAuth2(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET
-  );
+  const auth = new google.auth.OAuth2();
   auth.setCredentials({ access_token: accessToken });
   return google.calendar({ version: "v3", auth });
 }

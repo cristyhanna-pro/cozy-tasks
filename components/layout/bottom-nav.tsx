@@ -17,11 +17,11 @@ export function BottomNav() {
 
   return (
     <nav
-      className="ardosia-nav fixed bottom-0 inset-x-0 md:hidden flex items-center justify-around px-2 animate-slide-up"
+      className="fixed bottom-0 inset-x-0 md:hidden flex items-center justify-around px-2 animate-slide-up"
       style={{
         paddingBottom: "max(env(safe-area-inset-bottom), 8px)",
-        background: "radial-gradient(circle at 50% 100%, #778796 0%, #52616E 100%)",
-        borderTop: "1px solid rgba(242, 236, 225, 0.18)",
+        background: "var(--surface)",
+        borderTop: "1px solid var(--border)",
       }}
       aria-label="Navegação principal"
     >
@@ -33,9 +33,9 @@ export function BottomNav() {
             href={href}
             className="flex flex-col items-center justify-center gap-1 min-w-[56px] h-14 transition-all"
             style={{
-              color: active ? "#F2ECE1" : "rgba(242, 236, 225, 0.4)",
+              color: active ? "var(--accent)" : "var(--ink-3)",
               textDecoration: "none",
-              borderTop: active ? "2px solid #F2ECE1" : "2px solid transparent",
+              borderTop: active ? "2px solid var(--accent)" : "2px solid transparent",
             }}
             aria-current={active ? "page" : undefined}
           >

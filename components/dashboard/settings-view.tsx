@@ -125,63 +125,51 @@ export function SettingsView() {
   return (
     <div className="flex flex-col min-h-screen" style={{ background: "transparent" }}>
 
-      {/* ── BANNER ARDÓSIA ────────────────────────────────────────────────── */}
-      <div style={{ background: "var(--bg-slate-gradient)" }}>
-        <div className="max-w-lg mx-auto px-6 pt-7 pb-7">
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-            <p style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "9px",
-              letterSpacing: "0.3em",
-              textTransform: "uppercase",
-              color: "rgba(242, 236, 225, 0.35)",
-              marginBottom: "12px",
-            }}>
-              FIG. 04 — CONFIGURAÇÕES
-            </p>
-
-            <div className="flex items-center gap-4">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="" style={{ width: "48px", height: "48px", objectFit: "cover", border: "1px solid rgba(242,236,225,0.3)" }} />
-              ) : (
-                <div style={{
-                  width: "48px",
-                  height: "48px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "rgba(242,236,225,0.1)",
-                  border: "1px solid rgba(242,236,225,0.22)",
-                }}>
-                  <User size={20} color="rgba(242,236,225,0.6)" />
-                </div>
-              )}
-
-              <div>
-                <p style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 300,
-                  fontSize: "1.6rem",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  color: "#F2ECE1",
-                  lineHeight: 1,
-                }}>
-                  {displayName}
-                </p>
-                <p style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "10px",
-                  letterSpacing: "0.1em",
-                  color: "rgba(242, 236, 225, 0.4)",
-                  marginTop: "4px",
-                }}>
-                  {user?.email}
-                </p>
+      {/* ── HEADER CREME ───────────────────────────────────────────────────── */}
+      <div className="max-w-lg mx-auto w-full px-6 pt-8 pb-6">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+          <div className="flex items-center gap-4">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" style={{ width: "56px", height: "56px", objectFit: "cover", border: "1px solid var(--border)", borderRadius: "50%" }} />
+            ) : (
+              <div style={{
+                width: "56px",
+                height: "56px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "var(--surface-2)",
+                border: "1px solid var(--border)",
+                borderRadius: "50%",
+              }}>
+                <User size={24} color="var(--ink-3)" />
               </div>
+            )}
+
+            <div>
+              <p style={{
+                fontFamily: "var(--font-display)",
+                fontWeight: 800,
+                fontSize: "1.8rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+                color: "var(--ink)",
+                lineHeight: 1,
+              }}>
+                {displayName}
+              </p>
+              <p style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "10px",
+                letterSpacing: "0.1em",
+                color: "var(--ink-3)",
+                marginTop: "4px",
+              }}>
+                {user?.email}
+              </p>
             </div>
-          </motion.div>
-        </div>
+          </div>
+        </motion.div>
       </div>
 
       {/* ── SEÇÕES ────────────────────────────────────────────────────────── */}
@@ -552,11 +540,12 @@ function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: b
       style={{
         width: "36px",
         height: "20px",
-        background: value ? "var(--accent)" : "rgba(104,120,134,0.2)",
-        border: "1px solid var(--hairline-paper)",
+        background: value ? "var(--accent)" : "rgba(26,26,26,0.15)",
+        border: "1px solid var(--border)",
         cursor: disabled ? "not-allowed" : "pointer",
         position: "relative",
         flexShrink: 0,
+        borderRadius: "100px",
         transition: "background 0.15s",
         opacity: disabled ? 0.5 : 1,
       }}
@@ -567,7 +556,8 @@ function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: b
         left: value ? "17px" : "2px",
         width: "14px",
         height: "14px",
-        background: value ? "#F2ECE1" : "rgba(104,120,134,0.6)",
+        background: value ? "white" : "rgba(26,26,26,0.3)",
+        borderRadius: "50%",
         transition: "left 0.15s",
       }} />
     </button>
