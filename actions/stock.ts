@@ -15,6 +15,7 @@ import {
   countSchema,
   dateSchema,
   stockItemSchema,
+  stockItemUpdateSchema,
   type StockItemFormValues,
 } from "@/lib/validations/stock";
 import { updateTask } from "@/actions/tasks";
@@ -138,7 +139,7 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
   const ctx = await getCalendarContext();
   if (!ctx) return { error: "Não autenticado" };
 
-  const parsed = stockItemSchema.partial().safeParse(values);
+  const parsed = stockItemUpdateSchema.safeParse(values);
   const day = dateSchema.safeParse(today);
   if (!parsed.success || !day.success) return INVALID;
 
@@ -170,6 +171,8 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
 export async function deleteStockItem(id: string): Promise<{ ok: true } | { error: string }> {
   const ctx = await getCalendarContext();
   if (!ctx) return { error: "Não autenticado" };
+
+  if (!(await loadItem(ctx, id))) return NOT_FOUND;
 
   const { error } = await ctx.supabase.from("stock_items").delete().eq("id", id).eq("user_id", ctx.user.id);
   if (error) return { error: error.message };

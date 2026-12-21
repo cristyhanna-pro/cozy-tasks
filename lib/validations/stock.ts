@@ -1,12 +1,16 @@
 import { z } from "zod";
 
-export const stockItemSchema = z.object({
+const baseSchema = z.object({
   name: z.string().min(1, "Nome é obrigatório").max(100),
   category: z.string().max(50).optional(),
   quantity: z.number().int().min(0),
   days_per_unit: z.number().int().min(1),
-  min_quantity: z.number().int().min(0).default(2),
+  min_quantity: z.number().int().min(0),
 });
+
+export const stockItemSchema = baseSchema.extend({ min_quantity: baseSchema.shape.min_quantity.default(2) });
+// No defaults here: a partial update must not reset omitted fields.
+export const stockItemUpdateSchema = baseSchema.partial();
 
 export type StockItemFormValues = z.infer<typeof stockItemSchema>;
 
