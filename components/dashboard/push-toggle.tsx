@@ -20,6 +20,13 @@ const hintStyle = {
 const noopSubscribe = () => () => {};
 const isPushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+// getRegistration() resolves immediately; serviceWorker.ready would hang forever if the SW never registered.
+async function getRegistration() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) throw new Error("service worker not registered");
+  return reg;
+}
+
 export function PushToggle() {
   // null on the server, so the first client render matches the HTML.
   const supported = useSyncExternalStore(noopSubscribe, isPushSupported, () => null);
@@ -29,18 +36,22 @@ export function PushToggle() {
 
   useEffect(() => {
     if (!supported) return;
-    navigator.serviceWorker.ready
-      .then((reg) => {
-        if (Notification.permission === "denied") setMessage(DENIED);
-        return reg.pushManager.getSubscription();
-      })
-      .then((sub) => setEnabled(!!sub))
-      .catch(() => {});
+    (async () => {
+      if (Notification.permission === "denied") setMessage(DENIED);
+      const sub = await (await getRegistration()).pushManager.getSubscription();
+      if (!sub) return;
+      // Resync: the browser may be subscribed while the server row is gone (or vice versa).
+      const res = await savePushSubscription(sub.toJSON());
+      if ("error" in res) return setMessage(res.error);
+      setEnabled(true);
+    })().catch(() => {});
   }, [supported]);
 
   async function turnOn() {
-    if ((await Notification.requestPermission()) !== "granted") return setMessage(DENIED);
-    const reg = await navigator.serviceWorker.ready;
+    const permission = await Notification.requestPermission();
+    if (permission === "denied") return setMessage(DENIED);
+    if (permission !== "granted") return; // prompt dismissed
+    const reg = await getRegistration();
     const sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
@@ -54,7 +65,7 @@ export function PushToggle() {
   }
 
   async function turnOff() {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await getRegistration();
     const sub = await reg.pushManager.getSubscription();
     if (sub) {
       const res = await deletePushSubscription(sub.endpoint);
