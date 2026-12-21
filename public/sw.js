@@ -85,3 +85,39 @@ self.addEventListener('fetch', (event) => {
       .catch(() => caches.match(request))
   );
 });
+
+// ── PUSH ─────────────────────────────────────────────────────────────
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Cozy Tasks', {
+      body: data.body || '',
+      icon: '/icon',
+      data: { url: data.url || '/estoque' },
+    })
+  );
+});
+
+// ── NOTIFICATION CLICK ───────────────────────────────────────────────
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  // Só abre URLs do próprio app; qualquer outra origem cai em /estoque.
+  let url = new URL('/estoque', self.location.origin).href;
+  try {
+    const target = new URL((event.notification.data && event.notification.data.url) || '/estoque', self.location.origin);
+    if (target.origin === self.location.origin) url = target.href;
+  } catch {}
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const client = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (!client) return self.clients.openWindow(url);
+      return client.focus().then((c) => (c && c.navigate ? c.navigate(url).catch(() => c) : c));
+    })
+  );
+});

@@ -10,6 +10,7 @@ import { signOut } from "@/actions/auth";
 import { useUser } from "@/hooks/use-user";
 import { useTasks } from "@/hooks/use-tasks";
 import { Calendar, CheckCircle, AlertCircle, RefreshCw } from "lucide-react";
+import { PushToggle } from "@/components/dashboard/push-toggle";
 
 function readLS(key: string, fallback: string) {
   if (typeof window === "undefined") return fallback;
@@ -423,6 +424,11 @@ export function SettingsView() {
           </div>
         </SettingSection>
 
+        {/* Notificações (push) */}
+        <SettingSection label="Notificações">
+          <PushToggle />
+        </SettingSection>
+
         {/* 6. Dados */}
         <SettingSection label="Dados">
           <SettingRow label={`Exportar ${tasks.length} tarefas como JSON`}>
@@ -514,7 +520,7 @@ function SettingSection({ label, children }: { label: string; children: React.Re
   );
 }
 
-function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
+export function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2">
       <p style={{
@@ -530,7 +536,7 @@ function SettingRow({ label, children }: { label: string; children: React.ReactN
   );
 }
 
-function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+export function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <button
       role="switch"
