@@ -284,6 +284,102 @@ export type Database = {
         };
         Relationships: [];
       };
+      stock_items: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          category: string | null;
+          quantity: number;
+          days_per_unit: number;
+          min_quantity: number;
+          last_counted_on: string;
+          last_notified_on: string | null;
+          buy_task_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          category?: string | null;
+          quantity?: number;
+          days_per_unit: number;
+          min_quantity?: number;
+          last_counted_on: string;
+          last_notified_on?: string | null;
+          buy_task_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          category?: string | null;
+          quantity?: number;
+          days_per_unit?: number;
+          min_quantity?: number;
+          last_counted_on?: string;
+          last_notified_on?: string | null;
+          buy_task_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      stock_events: {
+        Row: {
+          id: string;
+          user_id: string;
+          item_id: string;
+          type: "compra" | "acabou" | "contagem";
+          quantity: number;
+          observed_days_per_unit: number | null;
+          occurred_on: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          item_id: string;
+          type: "compra" | "acabou" | "contagem";
+          quantity: number;
+          observed_days_per_unit?: number | null;
+          occurred_on: string;
+          created_at?: string;
+        };
+        Update: {
+          item_id?: string;
+          type?: "compra" | "acabou" | "contagem";
+          quantity?: number;
+          observed_days_per_unit?: number | null;
+          occurred_on?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at?: string;
+        };
+        Update: {
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -303,4 +399,8 @@ export type UserProfile = Tables<"user_profiles">;
 export type Tag = Tables<"tags">;
 export type DailyFocus = Tables<"daily_focus">;
 export type BodyLog = Tables<"body_logs">;
+export type StockItem = Tables<"stock_items">;
+export type StockEvent = Tables<"stock_events">;
+export type PushSubscriptionRow = Tables<"push_subscriptions">;
+export type StockEventType = "compra" | "acabou" | "contagem";
 export type TaskCategory = "domestico" | "estudos" | "trabalho" | "compromissos" | "outros";
