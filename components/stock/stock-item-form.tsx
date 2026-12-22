@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useCreateStockItem, useUpdateStockItem } from "@/hooks/use-stock";
+import { uploadStockPhoto, useStockPhotoUrls } from "@/hooks/use-stock-photos";
 import { localToday, remainingUnits } from "@/lib/stock";
 import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/stock";
 import { actionButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
+import { PhotoPicker } from "@/components/stock/photo-picker";
 import type { StockItem } from "@/types/database.types";
 
 type Field = Exclude<keyof StockItemFormValues, "photo_path">;
@@ -60,11 +62,16 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
   }));
   const [values, setValues] = useState(initial);
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<Error | null>(null);
+  const photoUrls = useStockPhotoUrls(item?.photo_path ? [item.photo_path] : []);
   const mutation = item ? update : create;
+  const busy = uploading || mutation.isPending;
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (mutation.isPending) return;
+    if (busy || (!item && !photo)) return;
     const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
     const parsed = stockItemSchema.omit({ photo_path: true }).safeParse({
       name: values.name.trim(),
@@ -80,9 +87,23 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     }
     setInvalid(null);
 
+    // Photo first, then the row: if the row fails, a leftover photo is acceptable.
+    let photo_path: string | undefined;
+    if (photo) {
+      setUploading(true);
+      setUploadError(null);
+      try {
+        photo_path = await uploadStockPhoto(photo);
+      } catch (err) {
+        setUploadError(err instanceof Error ? err : new Error("Não consegui enviar a foto."));
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
+
     if (!item) {
-      // shortcut: no photo input yet, so the server answers "Foto obrigatória"; Task 8 sends the real path.
-      create.mutate({ ...parsed.data, photo_path: "" }, { onSuccess: onClose });
+      create.mutate({ ...parsed.data, photo_path: photo_path! }, { onSuccess: onClose });
       return;
     }
     // Send only what the user changed: an unchanged quantity would record a fake "contagem".
@@ -90,6 +111,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     const changed = Object.fromEntries(
       FIELDS.filter((f) => String(parsed.data[f.key] ?? "") !== initial[f.key]).map((f) => [f.key, parsed.data[f.key] ?? ""])
     ) as Partial<StockItemFormValues>;
+    if (photo_path) changed.photo_path = photo_path;
     if (Object.keys(changed).length === 0) return onClose();
     update.mutate({ id: item.id, data: changed }, { onSuccess: onClose });
   }
@@ -116,6 +138,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+          <PhotoPicker value={photo} previewUrl={item?.photo_path ? photoUrls[item.photo_path] ?? null : null} onChange={setPhoto} />
           {FIELDS.map((f) => (
             <div key={f.key}>
               <label htmlFor={`stock-${f.key}`} style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
@@ -129,7 +152,6 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
                 step={f.numeric ? 1 : undefined}
                 value={values[f.key]}
                 onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                autoFocus={f.key === "name" && !item}
                 placeholder={f.key === "category" ? "Opcional" : undefined}
                 aria-describedby={f.hint ? `stock-${f.key}-hint` : undefined}
                 style={inputStyle}
@@ -142,18 +164,19 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
             </div>
           ))}
           {invalid && (
-            <p role="alert" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "#9B3A3A" }}>{invalid}</p>
+            <p role="alert" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--late)" }}>{invalid}</p>
           )}
+          <ErrorText error={uploadError} />
           <ErrorText error={mutation.error} />
         </div>
 
         <div className="px-6 py-4 shrink-0" style={{ borderTop: "1px solid var(--border)", paddingBottom: "max(env(safe-area-inset-bottom), 16px)" }}>
           <button
             type="submit"
-            disabled={mutation.isPending}
-            style={{ ...actionButton, width: "100%", background: "var(--bg-olive)", color: "white", border: "none" }}
+            disabled={busy || (!item && !photo)}
+            style={{ ...actionButton, width: "100%", background: "var(--blue-deep)", color: "white", border: "none", opacity: !item && !photo ? 0.5 : 1 }}
           >
-            {mutation.isPending ? "Salvando" : item ? "Salvar" : "Cadastrar"}
+            {uploading ? "Enviando foto" : mutation.isPending ? "Salvando" : item ? "Salvar" : "Cadastrar"}
           </button>
         </div>
       </form>

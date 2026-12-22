@@ -40,7 +40,7 @@ export const numberInput: CSSProperties = {
 export function ErrorText({ error }: { error: Error | null | undefined }) {
   if (!error) return null;
   return (
-    <p role="alert" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "#9B3A3A", marginTop: "8px" }}>
+    <p role="alert" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--late)", marginTop: "8px" }}>
       {error.message}
     </p>
   );

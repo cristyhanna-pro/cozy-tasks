@@ -2,11 +2,20 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { X, Trash2, Pencil } from "lucide-react";
+import { X, Trash2, Pencil, Check } from "lucide-react";
 import { format, parseISO } from "date-fns";
-import { useStockEvents, useCountStock, useDeleteStockItem } from "@/hooks/use-stock";
-import { localToday, remainingUnits } from "@/lib/stock";
+import {
+  useStockEvents,
+  useCountStock,
+  useDeleteStockItem,
+  useMarkRestocked,
+  useMarkEmpty,
+  useUpdateStockItem,
+} from "@/hooks/use-stock";
+import { uploadStockPhoto } from "@/hooks/use-stock-photos";
+import { localToday, remainingUnits, stockStatus, type StockStatus } from "@/lib/stock";
 import { actionButton, monoLabel, numberInput, ErrorText, daysLabel } from "@/components/stock/stock-ui";
+import { PhotoPicker } from "@/components/stock/photo-picker";
 import type { StockItem, StockEvent } from "@/types/database.types";
 
 const EVENT_LABEL: Record<StockEvent["type"], (n: number) => string> = {
@@ -15,19 +24,36 @@ const EVENT_LABEL: Record<StockEvent["type"], (n: number) => string> = {
   contagem: (n) => `Contou ${n}`,
 };
 
+const STATUS: Record<StockStatus, { label: string; color: string }> = {
+  ok:       { label: "OK",       color: "var(--blue)" },
+  acabando: { label: "Acabando", color: "#B4512A" },
+  acabou:   { label: "Acabou",   color: "var(--late)" },
+};
+
 interface StockItemDrawerProps {
   item: StockItem;
+  photoUrl: string | null;
   onClose: () => void;
   onEdit: () => void;
 }
 
-export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps) {
-  const shown = remainingUnits(item, localToday());
+export function StockItemDrawer({ item, photoUrl, onClose, onEdit }: StockItemDrawerProps) {
+  const today = localToday();
+  const shown = remainingUnits(item, today);
+  const status = STATUS[stockStatus(item, today)];
   const [qty, setQty] = useState(String(shown));
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [mode, setMode] = useState<"buy" | "empty" | null>(null);
+  const [bought, setBought] = useState("1");
+  const [newPhoto, setNewPhoto] = useState<Blob | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<Error | null>(null);
   const { data: events = [], isLoading, error: eventsError } = useStockEvents(item.id);
   const count = useCountStock();
   const del = useDeleteStockItem();
+  const restock = useMarkRestocked();
+  const empty = useMarkEmpty();
+  const update = useUpdateStockItem();
 
   // Resync after a save or a refetch changes the displayed estimate.
   const [prevShown, setPrevShown] = useState(shown);
@@ -39,10 +65,39 @@ export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps)
   const qtyN = Number(qty);
   const changed = qty !== "" && Number.isInteger(qtyN) && qtyN >= 0 && qtyN !== shown;
   const learned = events.some((e) => e.observed_days_per_unit !== null);
+  const boughtN = Number(bought);
+  const boughtValid = Number.isInteger(boughtN) && boughtN >= 1;
+  const savingPhoto = uploading || update.isPending;
 
   function saveCount() {
     // Only a real change is a count: an unchanged value would record a fake "contagem" and skew the learned duration.
     if (changed && !count.isPending) count.mutate({ id: item.id, quantity: qtyN });
+  }
+
+  function confirmBuy() {
+    if (!boughtValid || restock.isPending) return; // Enter bypasses the disabled button
+    restock.mutate({ id: item.id, bought: boughtN }, { onSuccess: () => { setMode(null); setBought("1"); } });
+  }
+
+  function confirmEmpty() {
+    if (empty.isPending) return;
+    empty.mutate(item.id, { onSuccess: () => setMode(null) });
+  }
+
+  async function savePhoto() {
+    if (!newPhoto || savingPhoto) return;
+    setUploading(true);
+    setUploadError(null);
+    let photo_path: string;
+    try {
+      photo_path = await uploadStockPhoto(newPhoto);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err : new Error("Não consegui enviar a foto."));
+      return;
+    } finally {
+      setUploading(false);
+    }
+    update.mutate({ id: item.id, data: { photo_path } }, { onSuccess: () => setNewPhoto(null) });
   }
 
   function handleDelete() {
@@ -75,13 +130,18 @@ export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps)
         }}
       >
         <div
-          className="flex items-center justify-between px-5 py-2 shrink-0"
+          className="flex items-center justify-between gap-3 px-5 py-2 shrink-0"
           style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-2)" }}
         >
-          <span style={{ ...monoLabel, fontSize: "9px", letterSpacing: "0.28em", color: "var(--ink-3)" }}>
-            Item do estoque
-          </span>
-          <div className="flex items-center">
+          <div className="min-w-0">
+            <h2 className="truncate" style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--blue-deep)", lineHeight: 1.2 }}>
+              {item.name}
+            </h2>
+            {item.category && (
+              <p style={{ ...monoLabel, fontSize: "9px", color: "var(--ink-3)" }}>{item.category}</p>
+            )}
+          </div>
+          <div className="flex items-center shrink-0">
             <button onClick={onEdit} aria-label="Editar item" style={{ ...actionButton, border: "none", padding: 0 }}>
               <Pencil size={16} />
             </button>
@@ -93,12 +153,79 @@ export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps)
 
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
           <div>
-            <h2 style={{ fontFamily: "var(--font-display)", fontSize: "1.6rem", fontWeight: 800, letterSpacing: "0.04em", color: "var(--ink)", lineHeight: 1.2 }}>
-              {item.name}
-            </h2>
-            {item.category && (
-              <p style={{ ...monoLabel, fontSize: "9px", color: "var(--ink-3)", marginTop: "4px" }}>{item.category}</p>
+            <PhotoPicker value={newPhoto} previewUrl={photoUrl} onChange={setNewPhoto} />
+            {newPhoto && (
+              <div className="mt-2 flex gap-2">
+                <button
+                  onClick={savePhoto}
+                  disabled={savingPhoto}
+                  style={{ ...actionButton, flex: 1, background: "var(--blue-deep)", color: "white", border: "none" }}
+                >
+                  {uploading ? "Enviando foto" : update.isPending ? "Salvando" : "Salvar foto"}
+                </button>
+                <button onClick={() => setNewPhoto(null)} disabled={savingPhoto} style={actionButton}>Cancelar</button>
+              </div>
             )}
+            <ErrorText error={uploadError ?? update.error} />
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                style={{ ...monoLabel, fontSize: "9px", color: status.color, border: `1px solid ${status.color}`, padding: "3px 8px", borderRadius: "100px" }}
+              >
+                {status.label}
+              </span>
+              {mode === "buy" ? (
+                <>
+                  <label htmlFor={`buy-${item.id}`} style={{ ...monoLabel, color: "var(--ink-2)" }}>Quantos?</label>
+                  <input
+                    id={`buy-${item.id}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    step={1}
+                    value={bought}
+                    onChange={(e) => setBought(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && confirmBuy()}
+                    autoFocus
+                    style={numberInput}
+                  />
+                  <button
+                    onClick={confirmBuy}
+                    disabled={!boughtValid || restock.isPending}
+                    aria-label={`Confirmar compra de ${bought} ${item.name}`}
+                    style={{ ...actionButton, background: "var(--blue-deep)", color: "white", border: "none", opacity: boughtValid ? 1 : 0.5 }}
+                  >
+                    <Check size={14} />
+                    {restock.isPending ? "Salvando" : "Confirmar"}
+                  </button>
+                  <button onClick={() => setMode(null)} style={actionButton}>Cancelar</button>
+                </>
+              ) : mode === "empty" ? (
+                <>
+                  <button
+                    onClick={confirmEmpty}
+                    disabled={empty.isPending}
+                    aria-label={`Confirmar que ${item.name} acabou`}
+                    style={{ ...actionButton, background: "var(--late)", color: "white", border: "none" }}
+                  >
+                    {empty.isPending ? "Salvando" : "Confirmar: acabou"}
+                  </button>
+                  <button onClick={() => setMode(null)} style={actionButton}>Cancelar</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => { restock.reset(); setMode("buy"); }} aria-label={`Comprei ${item.name}`} style={actionButton}>
+                    Comprei
+                  </button>
+                  <button onClick={() => { empty.reset(); setMode("empty"); }} aria-label={`${item.name} acabou`} style={actionButton}>
+                    Acabou
+                  </button>
+                </>
+              )}
+            </div>
+            <ErrorText error={restock.error ?? empty.error} />
           </div>
 
           <div>
@@ -121,7 +248,7 @@ export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps)
                 <button
                   onClick={saveCount}
                   disabled={count.isPending}
-                  style={{ ...actionButton, background: "var(--bg-olive)", color: "white", border: "none" }}
+                  style={{ ...actionButton, background: "var(--blue-deep)", color: "white", border: "none" }}
                 >
                   {count.isPending ? "Salvando" : "Salvar contagem"}
                 </button>
@@ -169,9 +296,9 @@ export function StockItemDrawer({ item, onClose, onEdit }: StockItemDrawerProps)
             style={{
               ...actionButton,
               width: "100%",
-              color: confirmDelete ? "white" : "#9B3A3A",
-              background: confirmDelete ? "#9B3A3A" : "none",
-              borderColor: "#9B3A3A",
+              color: confirmDelete ? "white" : "var(--late)",
+              background: confirmDelete ? "var(--late)" : "none",
+              borderColor: "var(--late)",
             }}
           >
             <Trash2 size={14} />
