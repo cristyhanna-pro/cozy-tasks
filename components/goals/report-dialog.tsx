@@ -107,7 +107,7 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
             type="submit"
             disabled={incomplete || save.isPending}
             className="font-ui min-h-11 w-full rounded-lg text-sm font-semibold disabled:opacity-50"
-            style={{ background: "#1C3A30", color: "#F2ECE1" }}
+            style={{ background: "var(--blue)", color: "#FFFFFF" }}
           >
             {save.isPending ? "Salvando…" : "Enviar relatório"}
           </button>

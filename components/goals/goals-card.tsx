@@ -21,10 +21,10 @@ import { localToday } from "@/lib/stock";
 import type { GoalMonth } from "@/types/database.types";
 
 const DOTS: Record<DayState, { label: string; mark: string; style: React.CSSProperties }> = {
-  done: { label: "cumprido", mark: "✓", style: { background: "#2B5C85", color: "#fff", border: "2px solid #2B5C85" } },
+  done: { label: "cumprido", mark: "✓", style: { background: "var(--gold)", color: "var(--blue-deep)", border: "2px solid var(--gold)" } },
   failed: { label: "falhou", mark: "×", style: { background: "var(--surface-3)", border: "2px solid var(--surface-3)" } },
   pending: { label: "pendente", mark: "", style: { border: "2px dashed #E6B84E" } },
-  today: { label: "hoje", mark: "", style: { border: "2px solid var(--ink)" } },
+  today: { label: "hoje", mark: "", style: { border: "2px solid var(--blue-deep)" } },
   future: { label: "futuro", mark: "", style: { border: "2px solid var(--surface-3)" } },
 };
 const WEEK = ["S", "T", "Q", "Q", "S", "S", "D"];
@@ -94,7 +94,7 @@ export function GoalsCard() {
               <span
                 aria-hidden
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm"
-                style={done ? DOTS.done.style : { border: "2px solid var(--ink-3)" }}
+                style={done ? DOTS.done.style : { border: "2px solid var(--blue)" }}
               >
                 {done ? "✓" : ""}
               </span>
@@ -111,8 +111,8 @@ export function GoalsCard() {
   return (
     <section
       aria-label="Metas do dia"
-      className="animate-appear space-y-3 rounded-[20px] p-5"
-      style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--ink)" }}
+      className="animate-appear space-y-3 rounded-[16px] p-5"
+      style={{ background: "var(--blue-baby)", border: "none", boxShadow: "var(--shadow-float)", color: "var(--blue-deep)" }}
     >
       {awaiting && (
         <button
@@ -128,7 +128,7 @@ export function GoalsCard() {
 
       {current ? (
         <div>
-          <h2 className="font-ui text-base font-semibold">Metas do dia · {checksOn(today).length}/3</h2>
+          <h2 className="font-ui text-base font-semibold" style={{ color: "var(--blue)" }}>Metas do dia · {checksOn(today).length}/3</h2>
           {goalRows(today, current.goals)}
         </div>
       ) : (
@@ -146,7 +146,7 @@ export function GoalsCard() {
               aria-expanded={openDay === day}
               onClick={() => setOpenDay(openDay === day ? null : day)}
               className="font-ui min-h-11 w-full text-left text-sm"
-              style={{ color: "var(--ink-2)" }}
+              style={{ color: "var(--blue-deep)" }}
             >
               {day === addDays(today, -1) ? "Ontem" : "Anteontem"}: {checksOn(day).length}/3 · anotar
             </button>

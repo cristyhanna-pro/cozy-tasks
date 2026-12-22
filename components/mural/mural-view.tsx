@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CardCredit } from "@/components/mural/card-credit";
+import { useState } from "react";
+import { PhotoDialog } from "@/components/mural/photo-dialog";
 import { useMuralCards } from "@/hooks/use-mural";
 import { THEMES, type MuralTheme } from "@/lib/mural/pick";
 import type { RevealedCard } from "@/lib/mural/reveal";
@@ -113,48 +113,15 @@ export function MuralView() {
         </>
       )}
 
-      {selected && <PhotoDialog card={selected} onClose={() => setSelected(null)} />}
-    </div>
-  );
-}
-
-function PhotoDialog({ card: { photo }, onClose }: { card: RevealedCard; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  // close() rather than unmounting, so the browser returns focus to the thumbnail.
-  const close = () => dialogRef.current?.close();
-
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-label="Carta ampliada"
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && close()}
-      className="fixed inset-0 m-0 flex h-dvh w-screen max-h-none max-w-none items-center justify-center border-0 bg-black/60 p-4"
-    >
-      <div className="flex max-w-full flex-col items-center gap-2 rounded-xl p-3" style={{ background: "#FBF7EC", color: "#26395f" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={photo.url}
-          alt={photo.alt}
-          width={photo.width}
-          height={photo.height}
-          className="h-auto max-h-[70dvh] w-auto max-w-full rounded-lg"
-          style={{ background: photo.color }}
+      {selected && (
+        <PhotoDialog
+          url={selected.photo.url}
+          alt={selected.photo.alt}
+          color={selected.photo.color}
+          credit={selected.photo}
+          onClose={() => setSelected(null)}
         />
-        <CardCredit photo={photo} />
-        <button
-          type="button"
-          onClick={close}
-          className="font-ui rounded-lg px-4 py-2 text-sm"
-          style={{ background: "#2E4475", color: "#fff" }}
-        >
-          Fechar
-        </button>
-      </div>
-    </dialog>
+      )}
+    </div>
   );
 }

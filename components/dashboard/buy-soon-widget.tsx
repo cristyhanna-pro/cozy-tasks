@@ -26,26 +26,25 @@ export function BuySoonWidget() {
   if (rows.length === 0) return null;
 
   return (
-    <section className="mt-6" aria-label="Comprar em breve">
+    <section className="card-float p-4" aria-label="Comprar em breve">
       <Link
         href="/estoque"
         className="flex items-center gap-3 mb-3 transition-opacity hover:opacity-70"
-        style={{ ...mono, paddingBottom: "6px", borderBottom: "1px solid var(--hairline-paper)" }}
+        style={mono}
       >
         <span>Comprar em breve</span>
         <span>{rows.length}</span>
       </Link>
-      <ul className="space-y-2">
-        {rows.map(({ item, days }) => (
+      <ul>
+        {rows.map(({ item, days }, i) => (
           <li
             key={item.id}
             style={{
               fontFamily: "var(--font-body)",
               fontSize: "14px",
               color: "var(--ink)",
-              padding: "10px 12px",
-              border: "1px solid var(--border)",
-              background: "var(--surface)",
+              padding: "10px 0",
+              borderTop: i ? "1px solid var(--divider)" : undefined,
             }}
           >
             {item.name} · {remainingUnits(item, today)} un ·{" "}
