@@ -61,7 +61,7 @@ export function useSaveMonthReport() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ month, report }: { month: string; report: GoalReport }) =>
-      unwrap(await saveMonthReport(month, report, localToday())),
+      unwrap(await saveMonthReport(month, report)),
     onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }

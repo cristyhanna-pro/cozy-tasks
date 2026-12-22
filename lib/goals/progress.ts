@@ -1,6 +1,11 @@
 // Client-safe: no server imports. Days are "YYYY-MM-DD" strings, date math in UTC.
+import { todayInSaoPaulo } from "@/lib/stock";
+
 export type GoalCheck = { day: string; goal_index: number };
 export type DayState = "done" | "pending" | "failed" | "today" | "future";
+
+/** Month key -> São Paulo day its goals were chosen. Earlier days, and months without goals, can't be marked. */
+export type StartDays = Record<string, string>;
 
 const GOALS_PER_DAY = 3;
 
@@ -38,22 +43,37 @@ export function monthKey(day: string): string {
 
 const mondayOf = (day: string) => addDays(day, -((utc(day).getUTCDay() + 6) % 7));
 
-export function dayDone(checks: GoalCheck[], day: string): boolean {
-  return new Set(checks.filter((c) => c.day === day).map((c) => c.goal_index)).size >= GOALS_PER_DAY;
+export function startDays(months: { month: string; created_at: string }[]): StartDays {
+  return Object.fromEntries(months.map((m) => [m.month, todayInSaoPaulo(new Date(m.created_at))]));
 }
 
-export function dayState(checks: GoalCheck[], day: string, today: string): DayState {
+// Cached by array identity: a checks array must not be mutated after it is first read.
+const byDay = new WeakMap<GoalCheck[], Map<string, Set<number>>>();
+
+export function dayDone(checks: GoalCheck[], day: string): boolean {
+  let index = byDay.get(checks);
+  if (!index) {
+    index = new Map();
+    for (const c of checks) index.set(c.day, (index.get(c.day) ?? new Set()).add(c.goal_index));
+    byDay.set(checks, index);
+  }
+  return (index.get(day)?.size ?? 0) >= GOALS_PER_DAY;
+}
+
+export function dayState(checks: GoalCheck[], day: string, today: string, starts?: StartDays): DayState {
   if (day > today) return "future";
+  const start = starts?.[monthKey(day)];
+  if (starts && day < today && (!start || day < start)) return "failed";
   if (dayDone(checks, day)) return "done";
   if (day === today) return "today";
   return day >= addDays(today, -2) ? "pending" : "failed";
 }
 
-export function weekDots(checks: GoalCheck[], today: string): { date: string; state: DayState }[] {
+export function weekDots(checks: GoalCheck[], today: string, starts?: StartDays): { date: string; state: DayState }[] {
   const monday = mondayOf(today);
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i);
-    return { date, state: dayState(checks, date, today) };
+    return { date, state: dayState(checks, date, today, starts) };
   });
 }
 
@@ -82,6 +102,6 @@ export function trophyState(
   return ended && isPerfectMonth(checks, month.month) ? "awaiting_report" : "none";
 }
 
-export function windowPending(checks: GoalCheck[], today: string): string[] {
-  return [addDays(today, -1), addDays(today, -2)].filter((day) => !dayDone(checks, day));
+export function windowPending(checks: GoalCheck[], today: string, starts?: StartDays): string[] {
+  return [addDays(today, -1), addDays(today, -2)].filter((day) => dayState(checks, day, today, starts) === "pending");
 }

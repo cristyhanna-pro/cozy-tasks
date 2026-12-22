@@ -108,20 +108,20 @@ describe("saveMonthReport", () => {
 
   it("rejects a month that is not perfect", async () => {
     const { called } = setup({ goal_months: [{ data: monthRow }], goal_checks: [{ data: november.slice(1) }] });
-    expect(await saveMonthReport("2026-11-01", REPORT, "2026-12-22")).toEqual(unavailable);
+    expect(await saveMonthReport("2026-11-01", REPORT)).toEqual(unavailable);
     expect(called("update")).toEqual([]);
   });
 
   it("rejects an already written report", async () => {
     const written = { ...monthRow, report_written_at: "2026-12-01T10:00:00Z" };
     setup({ goal_months: [{ data: written }], goal_checks: [{ data: november }] });
-    expect(await saveMonthReport("2026-11-01", REPORT, "2026-12-22")).toEqual(unavailable);
+    expect(await saveMonthReport("2026-11-01", REPORT)).toEqual(unavailable);
   });
 
   it("rejects a perfect month still running in Sao Paulo, whatever the client says", async () => {
     todayInSaoPaulo.mockReturnValue("2026-11-30");
     const { called } = setup({ goal_months: [{ data: monthRow }], goal_checks: [{ data: november }] });
-    expect(await saveMonthReport("2026-11-01", REPORT, "2026-12-22")).toEqual(unavailable);
+    expect(await saveMonthReport("2026-11-01", REPORT)).toEqual(unavailable);
     expect(called("update")).toEqual([]);
   });
 
@@ -131,17 +131,17 @@ describe("saveMonthReport", () => {
       goal_months: [{ data: monthRow }, { data: saved }],
       goal_checks: [{ data: november }],
     });
-    expect(await saveMonthReport("2026-11-01", REPORT, "2026-12-22")).toEqual({ month: saved });
+    expect(await saveMonthReport("2026-11-01", REPORT)).toEqual({ month: saved });
     expect(called("update")).toEqual([[{ report: REPORT, report_written_at: expect.any(String) }]]);
   });
 });
 
 describe("getGoalsState", () => {
-  it("concatenates check pages until a short one", async () => {
+  it("keeps paging past short pages until an empty one", async () => {
     const first = Array.from({ length: 1000 }, (_, i) => ({ day: addDays("2025-01-01", i), goal_index: 0 }));
     const { called } = setup({ goal_months: [{ data: [monthRow] }], goal_checks: [{ data: first }, { data: november }] });
     expect(await getGoalsState()).toEqual({ months: [monthRow], checks: [...first, ...november] });
-    expect(called("range")).toEqual([[0, 999], [1000, 1999]]);
+    expect(called("range")).toEqual([[0, 999], [1000, 1999], [1090, 2089]]);
   });
 
   it("propagates an error from a later page", async () => {

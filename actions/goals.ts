@@ -34,7 +34,8 @@ const PAGE = 1000; // PostgREST "Max rows" default
 
 async function loadAllChecks(ctx: Ctx): Promise<GoalCheck[] | null> {
   const all: GoalCheck[] = [];
-  for (let from = 0; ; from += PAGE) {
+  // Stops on an empty page, not a short one: a lower server max-rows must not truncate.
+  for (let from = 0; ; ) {
     const { data, error } = await ctx.supabase
       .from("goal_checks")
       .select("day, goal_index")
@@ -43,8 +44,9 @@ async function loadAllChecks(ctx: Ctx): Promise<GoalCheck[] | null> {
       .order("goal_index")
       .range(from, from + PAGE - 1);
     if (error) return null;
-    all.push(...(data ?? []));
-    if ((data?.length ?? 0) < PAGE) return all;
+    if (!data?.length) return all;
+    all.push(...data);
+    from += data.length;
   }
 }
 
@@ -109,16 +111,14 @@ export async function toggleGoalCheck(
 
 export async function saveMonthReport(
   month: string,
-  report: GoalReport,
-  today: string
+  report: GoalReport
 ): Promise<{ month: GoalMonth } | { error: string }> {
   const ctx = await getCalendarContext();
   if (!ctx) return NO_AUTH;
 
   const m = dateSchema.safeParse(month);
-  const day = dateSchema.safeParse(today);
   const parsed = goalReportSchema.safeParse(report);
-  if (!m.success || !day.success || !parsed.success) return INVALID;
+  if (!m.success || !parsed.success) return INVALID;
 
   const key = monthKey(m.data);
   const [row, checks] = await Promise.all([

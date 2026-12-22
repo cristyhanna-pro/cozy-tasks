@@ -1,6 +1,6 @@
 # Metas diárias, medalhas e troféus — desenho
 
-Status: aguardando aprovação. A checagem do revisor não deixou perguntas.
+Status: aprovado pela usuária.
 
 ## Por quê
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   TROPHIES, MONTH_NAMES_PT, addDays, dayDone, dayState, isPerfectMonth, medalWeeks, monthKey,
-  trophyState, weekDots, windowPending, type GoalCheck,
+  startDays, trophyState, weekDots, windowPending, type GoalCheck,
 } from "./progress";
 
 const full = (day: string): GoalCheck[] => [0, 1, 2].map((goal_index) => ({ day, goal_index }));
@@ -70,6 +70,35 @@ describe("metas progress", () => {
   it("windowPending lists the last two unfinished days, newest first", () => {
     expect(windowPending([...full("2026-12-21"), ...full("2026-12-20").slice(0, 2)], today)).toEqual(["2026-12-20"]);
     expect(windowPending([], today)).toEqual(["2026-12-21", "2026-12-20"]);
+  });
+
+  it("days before the goals were chosen are failed, not pending", () => {
+    const starts = { "2026-12-01": "2026-12-22" };
+    expect(dayState([], "2026-12-21", today, starts)).toBe("failed");
+    expect(dayState(full("2026-12-21"), "2026-12-21", today, starts)).toBe("failed");
+    expect(dayState([], today, today, starts)).toBe("today");
+    expect(windowPending([], today, starts)).toEqual([]);
+    expect(windowPending([], "2026-12-23", starts)).toEqual(["2026-12-22"]);
+  });
+
+  it("a month without goals has no pending days", () => {
+    expect(dayState([], "2026-12-31", "2027-01-01", {})).toBe("failed");
+    expect(dayState([], "2027-01-01", "2027-01-01", {})).toBe("today");
+  });
+
+  it("weekDots states", () => {
+    const states = (starts?: Record<string, string>) =>
+      weekDots(full("2026-12-22"), "2026-12-24", starts).map((d) => d.state);
+    expect(states()).toEqual(["failed", "done", "pending", "today", "future", "future", "future"]);
+    expect(states({ "2026-12-01": "2026-12-23" })).toEqual(
+      ["failed", "failed", "pending", "today", "future", "future", "future"],
+    );
+  });
+
+  it("startDays uses the Sao Paulo calendar date", () => {
+    expect(startDays([{ month: "2026-12-01", created_at: "2026-12-22T02:30:00+00:00" }])).toEqual({
+      "2026-12-01": "2026-12-21",
+    });
   });
 
   it("constants", () => {

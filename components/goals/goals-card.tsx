@@ -11,6 +11,7 @@ import {
   addDays,
   medalWeeks,
   monthKey,
+  startDays,
   trophyState,
   weekDots,
   windowPending,
@@ -68,7 +69,8 @@ export function GoalsCard() {
   const current = monthOf(today);
   const awaiting = months.find((m) => trophyState(m, checks, today) === "awaiting_report");
   const medals = medalWeeks(checks).length;
-  const pending = windowPending(checks, today);
+  const starts = startDays(months);
+  const pending = windowPending(checks, today, starts);
   // An open day stays after reaching 3/3, so a mis-tap can be undone.
   const windowDays = [addDays(today, -1), addDays(today, -2)].filter((d) => pending.includes(d) || d === openDay);
 
@@ -159,7 +161,7 @@ export function GoalsCard() {
 
       {current && (
         <ul aria-label="Semana" className="flex justify-between">
-          {weekDots(checks, today).map(({ date, state }, i) => (
+          {weekDots(checks, today, starts).map(({ date, state }, i) => (
             <li key={date} className="font-ui flex flex-col items-center gap-1 text-xs">
               <span aria-hidden>{WEEK[i]}</span>
               <span
@@ -177,7 +179,7 @@ export function GoalsCard() {
         </ul>
       )}
       <div className="font-ui flex items-center justify-between text-sm">
-        {current && <span>🏅 {medals} {medals === 1 ? "medalha" : "medalhas"}</span>}
+        <span>🏅 {medals} {medals === 1 ? "medalha" : "medalhas"}</span>
         <Link href="/conquistas" className="flex min-h-11 items-center underline">
           Ver conquistas
         </Link>
