@@ -12,9 +12,9 @@ const GOALS_PER_DAY = 3;
 export const TROPHIES: { month: number; name: string; color: string }[] = [
   { month: 1, name: "Aurora", color: "#E8A0BF" },
   { month: 2, name: "Maré", color: "#4A90A4" },
-  { month: 3, name: "Folha", color: "#6B9E5A" },
+  { month: 3, name: "Folha", color: "#C9A66B" },
   { month: 4, name: "Orvalho", color: "#8EC5D6" },
-  { month: 5, name: "Brisa", color: "#A8D5BA" },
+  { month: 5, name: "Brisa", color: "#B9D8F0" },
   { month: 6, name: "Fogueira", color: "#E07A3F" },
   { month: 7, name: "Neblina", color: "#9AA5B1" },
   { month: 8, name: "Vento", color: "#7FA7C9" },

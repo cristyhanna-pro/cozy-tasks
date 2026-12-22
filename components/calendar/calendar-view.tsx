@@ -164,7 +164,7 @@ export function CalendarView() {
 
               {/* Toggle Mês/Semana + Nova Tarefa */}
               <div className="flex items-center gap-3">
-                <div className="card-float" style={{ display: "flex", borderRadius: "var(--radius-full)", overflow: "hidden" }}>
+                <div className="card-float" style={{ display: "flex", borderRadius: "var(--radius-full)" }}>
                   {(["month", "week"] as ViewMode[]).map(m => (
                     <button key={m} onClick={() => setViewMode(m)}
                       style={{
@@ -177,6 +177,7 @@ export function CalendarView() {
                         border: "none",
                         cursor: "pointer",
                         padding: "5px 10px",
+                        borderRadius: "var(--radius-full)",
                         transition: "all 0.15s",
                       }}>
                       {m === "month" ? "Mês" : "Sem"}
@@ -236,6 +237,7 @@ export function CalendarView() {
                           borderRight: "none",
                           borderBottom: isSelected ? "2px solid var(--blue)" : "2px solid transparent",
                           cursor: "pointer",
+                          outlineOffset: "-2px",
                         }}
                       >
                         <span style={{
@@ -342,7 +344,6 @@ export function CalendarView() {
                     minHeight: viewMode === "week" ? "96px" : "72px",
                     borderRadius: "10px",
                     background: isDragOver || isSelected ? "var(--blue-baby)" : "transparent",
-                    opacity: isCurrentMonth ? 1 : 0.55,
                     outline: isDragOver ? "1px solid var(--blue)" : "none",
                     outlineOffset: "-1px",
                   }}
