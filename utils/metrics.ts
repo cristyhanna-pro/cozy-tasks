@@ -131,20 +131,21 @@ export interface CaredWeek {
   cared: number;
 }
 
-// Um dia "cuidado" = pelo menos 1 tarefa concluída. Até 2 dias sem nada viram folga.
+// Um dia "cuidado" = pelo menos 1 tarefa concluída. Até 2 dias sem nada (os mais recentes) viram folga.
 export function caredWeek(tasks: Task[], now = new Date()): CaredWeek {
   const caredDays = new Set<string>();
   for (const t of tasks) if (t.status === "done") caredDays.add(localDay(t.updated_at));
 
   let restLeft = REST_DAYS_PER_WEEK;
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = format(subDays(now, 6 - i), "yyyy-MM-dd");
+  // Built from today backwards, so rest goes to the latest missed days.
+  const days = Array.from({ length: 7 }, (_, ago) => {
+    const date = format(subDays(now, ago), "yyyy-MM-dd");
     let state: DayCare;
     if (caredDays.has(date)) state = "cared";
-    else if (i === 6) state = "today";
+    else if (ago === 0) state = "today";
     else if (restLeft > 0) { restLeft--; state = "rest"; }
     else state = "open";
     return { date, state };
-  });
+  }).reverse();
   return { days, cared: days.filter(d => d.state === "cared").length };
 }

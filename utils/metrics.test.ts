@@ -42,7 +42,7 @@ describe("caredWeek", () => {
       task({ status: "done", updated_at: at(18) }),
       task({ status: "done", updated_at: at(19) }),
     ], NOW);
-    expect(w.days.map(d => d.state)).toEqual(["cared", "rest", "rest", "cared", "cared", "open", "today"]);
+    expect(w.days.map(d => d.state)).toEqual(["cared", "open", "rest", "cared", "cared", "rest", "today"]);
     expect(w.cared).toBe(3);
   });
 

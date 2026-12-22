@@ -12,7 +12,8 @@ import { useUser } from "@/hooks/use-user";
 import { caredWeek, todayProgress } from "@/utils/metrics";
 import type { Task } from "@/types/database.types";
 import { BuySoonWidget } from "@/components/dashboard/buy-soon-widget";
-import { DeepFocusCard } from "@/components/dashboard/deep-focus-card";
+import { NextCardTeaser } from "@/components/mural/next-card-teaser";
+import { useMuralCards } from "@/hooks/use-mural";
 
 const QUOTES = [
   { text: "A execução separa os visionários dos realizadores.", script: "Anon." },
@@ -71,6 +72,10 @@ export function DashboardView() {
   // Progresso justo do dia + semana com folga
   const progress = useMemo(() => todayProgress(tasks), [tasks]);
   const week     = useMemo(() => caredWeek(tasks), [tasks]);
+
+  // Fundo do hero: a última carta revelada
+  const { data: mural } = useMuralCards();
+  const heroUrl = mural?.cards[0]?.photo.url ?? "https://picsum.photos/seed/cozy-mountain/1200/500";
 
   // "Concluída · Desfazer"
   const [undoTask, setUndoTask] = useState<Task | null>(null);
@@ -226,7 +231,7 @@ export function DashboardView() {
 
         {/* ── HOJE, SÓ ISSO ─────────────────────────────────────────────── */}
         <div className="animate-appear">
-          <DeepFocusCard />
+          <NextCardTeaser reducedMotion={reducedMotion} />
         </div>
 
         {/* ── HERO CARD — foto de paisagem + progresso ───────────────────── */}
@@ -239,7 +244,7 @@ export function DashboardView() {
               backgroundColor: "#1C3A30",
               backgroundImage: [
                 "linear-gradient(165deg, rgba(12,20,28,0.82) 0%, rgba(18,32,26,0.55) 45%, rgba(12,20,28,0.88) 100%)",
-                "url('https://picsum.photos/seed/cozy-mountain/1200/500')",
+                `url("${heroUrl}")`,
               ].join(", "),
               backgroundSize: "cover",
               backgroundPosition: "center 40%",

@@ -9,6 +9,16 @@ import { useRevealStore } from "@/lib/mural/reveal-store";
 
 const hidden = { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" } as const;
 
+/** Striped card back, shared with the dashboard teaser. */
+export function cardBackStyle(golden: boolean, borderWidth = 6) {
+  const [a, b] = golden ? ["#E6B84E", "#d4a43c"] : ["#2E4475", "#26395f"];
+  return {
+    background: `repeating-linear-gradient(45deg, ${a} 0 14px, ${b} 14px 28px)`,
+    color: golden ? "#26395f" : "#E6B84E",
+    border: `${borderWidth}px solid ${golden ? "#26395f" : "#E6B84E"}`,
+  };
+}
+
 export function RevealOverlay() {
   const card = useRevealStore((s) => s.queue[0]);
   const shift = useRevealStore((s) => s.shift);
@@ -33,8 +43,6 @@ function RevealDialog({ card, onClose }: { card: RevealedCard; onClose: () => vo
     buttonRef.current?.focus();
   }, [reduced]);
 
-  const stripe = golden ? ["#E6B84E", "#d4a43c"] : ["#2E4475", "#26395f"];
-
   return (
     <dialog
       ref={dialogRef}
@@ -56,12 +64,7 @@ function RevealDialog({ card, onClose }: { card: RevealedCard; onClose: () => vo
               <div
                 aria-hidden
                 className="absolute inset-0 flex items-center justify-center rounded-xl text-8xl font-bold"
-                style={{
-                  ...hidden,
-                  background: `repeating-linear-gradient(45deg, ${stripe[0]} 0 14px, ${stripe[1]} 14px 28px)`,
-                  color: golden ? "#26395f" : "#E6B84E",
-                  border: `6px solid ${golden ? "#26395f" : "#E6B84E"}`,
-                }}
+                style={{ ...hidden, ...cardBackStyle(golden) }}
               >
                 ?
               </div>
