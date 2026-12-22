@@ -9,6 +9,9 @@ import {
   deleteCalendarEvent,
 } from "@/lib/google/calendar";
 import { getCalendarContext } from "@/lib/google/session";
+import { revealForTask, type RevealedCard } from "@/lib/mural/reveal";
+import { todayInSaoPaulo } from "@/lib/stock";
+import { dateSchema } from "@/lib/validations/stock";
 import type { Task } from "@/types/database.types";
 
 export async function createTask(data: unknown, kanbanColumnId?: string) {
@@ -52,7 +55,7 @@ export async function createTask(data: unknown, kanbanColumnId?: string) {
   return { task };
 }
 
-export async function updateTask(id: string, data: unknown) {
+export async function updateTask(id: string, data: unknown, today?: string) {
   const ctx = await getCalendarContext();
   if (!ctx) return { error: "Não autenticado" };
   const { supabase, user, providerToken, calendarEnabled, calendarId } = ctx;
@@ -100,7 +103,14 @@ export async function updateTask(id: string, data: unknown) {
   revalidatePath("/tasks");
   revalidatePath("/dashboard");
   revalidatePath("/calendar");
-  return { task };
+
+  let cards: RevealedCard[] = [];
+  if (parsed.data.status === "done") {
+    const day = dateSchema.safeParse(today).success ? today! : todayInSaoPaulo();
+    cards = await revealForTask(supabase, user.id, id, day);
+    revalidatePath("/mural");
+  }
+  return { task, cards };
 }
 
 export async function deleteTask(id: string) {

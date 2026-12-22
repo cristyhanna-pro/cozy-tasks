@@ -197,7 +197,7 @@ export async function markRestocked(id: string, bought: number, today: string): 
   if (!current) return NOT_FOUND;
 
   // Ignore a failed completion: the user may have deleted the task already.
-  if (current.buy_task_id) await updateTask(current.buy_task_id, { status: "done" });
+  if (current.buy_task_id) await updateTask(current.buy_task_id, { status: "done" }, day.data);
 
   const { error } = await ctx.supabase.from("stock_events").insert({
     user_id: ctx.user.id,
