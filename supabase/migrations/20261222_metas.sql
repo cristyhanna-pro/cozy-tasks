@@ -24,12 +24,17 @@ create table if not exists public.goal_checks (
 create or replace function public.goal_months_lock()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   if tg_op = 'INSERT' then
     -- mês recém-criado nunca tem relatório; sem isto o insert pularia a regra do troféu
     if new.report is not null or new.report_written_at is not null then
       raise exception 'goal_months: report not allowed on insert';
+    end if;
+    if exists (select 1 from unnest(new.goals) g
+               where g is null or length(btrim(g)) not between 1 and 60) then
+      raise exception 'goal_months: each goal needs 1 to 60 characters';
     end if;
     return new;
   end if;
@@ -46,6 +51,9 @@ begin
       raise exception 'goal_months: report is locked';
     end if;
   elsif new.report_written_at is not null or new.report is distinct from old.report then
+    if new.report is null or new.report_written_at is null then
+      raise exception 'goal_months: report and report_written_at go together';
+    end if;
     if (now() at time zone 'America/Sao_Paulo')::date < (new.month + interval '1 month')::date then
       raise exception 'goal_months: month has not ended';
     end if;
@@ -57,6 +65,8 @@ begin
        <> 3 * ((new.month + interval '1 month')::date - new.month) then
       raise exception 'goal_months: month is not perfect';
     end if;
+    -- horário do servidor, não o enviado pelo cliente
+    new.report_written_at := now();
   end if;
 
   return new;
