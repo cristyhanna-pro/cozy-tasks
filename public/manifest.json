@@ -4,8 +4,8 @@
   "description": "Cultive sua mente. Organize sua vida.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F0E8",
-  "theme_color": "#3A5422",
+  "background_color": "#F7F2EA",
+  "theme_color": "#F7F2EA",
   "orientation": "portrait",
   "icons": [
     {

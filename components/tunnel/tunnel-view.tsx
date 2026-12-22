@@ -169,7 +169,7 @@ export function TunnelView({ task, focusItemId }: TunnelViewProps) {
     urgent: "#E07070",
     high: "#A8C4E8",
     medium: "#D4A843",
-    low: "#6BBF8E",
+    low: "#2B5C85",
   };
   const pColor = PRIORITY_COLOR[task.priority] ?? "#A8C4E8";
 
@@ -262,7 +262,7 @@ export function TunnelView({ task, focusItemId }: TunnelViewProps) {
           <circle
             cx="132" cy="132" r="110"
             fill="none"
-            stroke={finished ? "#6BBF8E" : pColor}
+            stroke={finished ? "#E6B84E" : pColor}
             strokeWidth="6"
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -275,7 +275,7 @@ export function TunnelView({ task, focusItemId }: TunnelViewProps) {
         <div className="absolute text-center">
           <span
             className="font-philosophical font-light tabular-nums"
-            style={{ fontSize: "3.5rem", color: finished ? "#6BBF8E" : "#F5EFE0", letterSpacing: "-0.02em" }}
+            style={{ fontSize: "3.5rem", color: finished ? "#E6B84E" : "#F5EFE0", letterSpacing: "-0.02em" }}
           >
             {finished ? "✓" : formatTime(seconds)}
           </span>
@@ -320,7 +320,7 @@ export function TunnelView({ task, focusItemId }: TunnelViewProps) {
               onClick={handleComplete}
               disabled={completing}
               className="flex items-center gap-3 px-8 py-4 rounded-2xl font-ui text-sm font-semibold transition-all disabled:opacity-70"
-              style={{ background: "linear-gradient(135deg, #4A7C59, #6BBF8E)", color: "white", boxShadow: "0 4px 20px rgba(74,124,89,0.4)" }}
+              style={{ background: "#E6B84E", color: "#1F3A52", boxShadow: "0 4px 20px rgba(230,184,78,0.4)" }}
             >
               <Check size={18} />
               Marcar como concluída
@@ -335,9 +335,9 @@ export function TunnelView({ task, focusItemId }: TunnelViewProps) {
             disabled={completing}
             className="flex items-center gap-2 px-5 py-3 rounded-xl font-ui text-sm font-semibold transition-all disabled:opacity-70"
             style={{
-              background: "rgba(74,124,89,0.1)",
-              border: "1px solid rgba(74,124,89,0.3)",
-              color: "#6BBF8E",
+              background: "rgba(230,184,78,0.1)",
+              border: "1px solid rgba(230,184,78,0.3)",
+              color: "#E6B84E",
             }}
           >
             <Check size={15} />
