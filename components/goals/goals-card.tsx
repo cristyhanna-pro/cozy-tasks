@@ -21,7 +21,7 @@ import { localToday } from "@/lib/stock";
 import type { GoalMonth } from "@/types/database.types";
 
 const DOTS: Record<DayState, { label: string; mark: string; style: React.CSSProperties }> = {
-  done: { label: "cumprido", mark: "✓", style: { background: "#5A7D35", color: "#fff", border: "2px solid #5A7D35" } },
+  done: { label: "cumprido", mark: "✓", style: { background: "#2B5C85", color: "#fff", border: "2px solid #2B5C85" } },
   failed: { label: "falhou", mark: "×", style: { background: "var(--surface-3)", border: "2px solid var(--surface-3)" } },
   pending: { label: "pendente", mark: "", style: { border: "2px dashed #E6B84E" } },
   today: { label: "hoje", mark: "", style: { border: "2px solid var(--ink)" } },

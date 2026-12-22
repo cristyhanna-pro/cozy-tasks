@@ -17,7 +17,7 @@ const PRIO_DOT: Record<string, string> = {
   urgent: "#C94040",
   high:   "#E07B3A",
   medium: "#E6B84E",
-  low:    "#5A7D35",
+  low:    "#2B5C85",
 };
 
 const PRIO_LABEL: Record<string, string> = {

@@ -22,7 +22,7 @@ export function BottomNav() {
       style={{
         paddingBottom: "max(env(safe-area-inset-bottom), 8px)",
         background: "var(--surface)",
-        borderTop: "1px solid var(--border)",
+        borderTop: "1px solid var(--divider)",
       }}
       aria-label="Navegação principal"
     >
@@ -34,9 +34,8 @@ export function BottomNav() {
             href={href}
             className="flex flex-col items-center justify-center gap-1 min-w-[56px] h-14 transition-all"
             style={{
-              color: active ? "var(--accent)" : "var(--ink-3)",
+              color: active ? "var(--blue)" : "var(--ink-3)",
               textDecoration: "none",
-              borderTop: active ? "2px solid var(--accent)" : "2px solid transparent",
             }}
             aria-current={active ? "page" : undefined}
           >

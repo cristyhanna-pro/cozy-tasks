@@ -31,32 +31,33 @@
   --color-parchment-50:  #F7F3EB;
 }
 
-/* ── RESET GLOBAL DE SOMBRA ── */
-*,
-*::before,
-*::after {
-  box-shadow: none !important;
-}
-
 /* ── VARIÁVEIS SEMÂNTICAS — LIGHT (padrão) ── */
 :root {
   /* Fundos */
-  --bg-paper:             radial-gradient(circle at 50% 25%, #FEFDFB 0%, #F5F0E8 100%);
-  --bg-paper-flat:        #F5F0E8;
-  --bg-cream:             #F5F0E8;
-  --bg-cream-surface:     #FEFDFB;
+  --bg-paper:             #F7F2EA;
+  --bg-paper-flat:        #F7F2EA;
+  --bg-cream:             #F7F2EA;
+  --bg-cream-surface:     #FFFFFF;
   --bg-cream-input:       #EDE8DF;
   /* Mantido para compatibilidade com componentes que ainda usam (hero card usa diretamente) */
-  --bg-slate-gradient:    linear-gradient(170deg, #244629, #111F14);
-  --bg-slate-flat:        #244629;
-  /* Olive — accent principal */
-  --bg-olive:             #3A5422;
-  --bg-olive-hover:       #2C3F1A;
+  --bg-slate-gradient:    linear-gradient(170deg, var(--blue-deep), var(--blue-deep));
+  --bg-slate-flat:        var(--blue-deep);
+  /* Nomes legados (verde): hoje guardam o azul escuro */
+  --bg-olive:             var(--blue-deep);
+  --bg-olive-hover:       var(--blue-deep);
+
+  /* Paleta */
+  --blue-baby:            #CFE6F7;
+  --blue:                 #2B5C85;
+  --blue-deep:            #1F3A52;
+  --gold:                 #E6B84E;
+  --late:                 #C94040;
+  --divider:              #E6DDCF;
 
   /* Tinta */
-  --ink:                  #1A1A1A;
+  --ink:                  #262B30;
   --ink-2:                #4A4A4A;
-  --ink-3:                rgba(26, 26, 26, 0.4);
+  --ink-3:                #8A8275;
   --aura-gold:            #E6D3A7;
 
   /* Hairlines */
@@ -64,17 +65,17 @@
   --hairline-slate:       rgba(242, 236, 225, 0.22);
 
   /* Semânticas (backward compat com componentes existentes) */
-  --bg:                   #F5F0E8;
-  --surface:              #FEFDFB;
+  --bg:                   #F7F2EA;
+  --surface:              #FFFFFF;
   --surface-2:            #EDE8DF;
   --surface-3:            #E0D9CC;
   --border:               rgba(26, 26, 26, 0.12);
   --border-strong:        rgba(26, 26, 26, 0.24);
-  --text:                 #1A1A1A;
+  --text:                 var(--ink);
   --text-2:               #4A4A4A;
-  --text-3:               rgba(26, 26, 26, 0.4);
-  --accent:               #3A5422;
-  --accent-bg:            rgba(58, 84, 34, 0.08);
+  --text-3:               var(--ink-3);
+  --accent:               var(--blue);
+  --accent-bg:            rgba(43, 92, 133, 0.08);
 
   /* Border radius — valores naturais */
   --radius-sm:            6px;
@@ -84,10 +85,12 @@
   --radius-2xl:           20px;
   --radius-full:          9999px;
 
-  /* Shadows — none */
-  --shadow-sm:            none;
-  --shadow-md:            none;
-  --shadow-lg:            none;
+  /* Sombras — cartões flutuando */
+  --shadow-float:         0 8px 20px -6px rgba(31, 58, 82, 0.22), 0 2px 6px rgba(31, 58, 82, 0.06);
+  --radius-card:          16px;
+  --shadow-sm:            0 2px 6px rgba(31, 58, 82, 0.08);
+  --shadow-md:            var(--shadow-float);
+  --shadow-lg:            0 16px 40px -12px rgba(31, 58, 82, 0.3);
 
   /* Curvas de animação */
   --ease-out:             cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -98,11 +101,11 @@
 /* ── BASE ── */
 html {
   /* Camada 1 (topo): grain creme sutil */
-  /* Camada 2 (base): gradiente creme quente */
-  background-color: #F5F0E8;
+  /* Camada 2 (base): creme liso */
+  background-color: var(--bg);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.12 0 0 0 0 0.10 0 0 0 0 0.07 0 0 0 0 0.25 0 0 0 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E"),
-    linear-gradient(170deg, #FEFDFB 0%, #F5F0E8 50%, #EDE8DF 100%);
+    linear-gradient(var(--bg), var(--bg));
   background-size: 200px 200px, cover;
   background-attachment: fixed, fixed;
   min-height: 100%;
@@ -124,6 +127,17 @@ h1, h2 {
   line-height: 0.92;
 }
 
+/* ── CARTÃO FLUTUANTE ── */
+/* Em @layer components para que utilitários Tailwind possam sobrepor. */
+@layer components {
+  .card-float {
+    background: var(--surface);
+    border: none;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-float);
+  }
+}
+
 /* ── COMPONENTES DE TAREFA ── */
 .task-card {
   background: var(--surface);
@@ -141,7 +155,7 @@ h1, h2 {
 .task-card[data-priority="urgent"] { border-left-color: #C94040; }
 .task-card[data-priority="high"]   { border-left-color: #E07B3A; }
 .task-card[data-priority="medium"] { border-left-color: #E6B84E; }
-.task-card[data-priority="low"]    { border-left-color: #5A7D35; }
+.task-card[data-priority="low"]    { border-left-color: #2B5C85; }
 
 /* ── KANBAN (legado — mantido para não quebrar imports soltos) ── */
 .kanban-column { background: var(--surface-2); border: 1px solid var(--border); }

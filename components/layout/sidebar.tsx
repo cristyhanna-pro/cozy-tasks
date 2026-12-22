@@ -24,12 +24,12 @@ export function Sidebar() {
   return (
     <aside
       className="ardosia-nav hidden md:flex flex-col w-56 min-h-screen shrink-0"
-      style={{ background: "var(--surface)", borderRight: "1px solid var(--border)" }}
+      style={{ background: "var(--surface)", borderRight: "1px solid var(--divider)" }}
     >
       {/* Logo */}
       <div
         className="px-5 pt-6 pb-5"
-        style={{ borderBottom: "1px solid var(--border)" }}
+        style={{ borderBottom: "1px solid var(--divider)" }}
       >
         <span
           style={{
@@ -90,7 +90,7 @@ export function Sidebar() {
       {/* Divider */}
       <div
         className="mx-5 mb-3"
-        style={{ height: "1px", background: "var(--border)" }}
+        style={{ height: "1px", background: "var(--divider)" }}
       />
 
       {/* User + sign-out */}
