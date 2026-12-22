@@ -47,7 +47,7 @@ export function FeedHeader({ feed, loading, reducedMotion }: { feed: Task[]; loa
   );
 }
 
-function overdueLabel(due: string, today: string): string | null {
+export function overdueLabel(due: string, today: string): string | null {
   const days = differenceInCalendarDays(parseISO(today), parseISO(due.slice(0, 10)));
   if (days < 1) return null;
   // floor: from midnight of the due day, any part of today still counts as whole days.

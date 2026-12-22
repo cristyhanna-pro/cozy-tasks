@@ -9,7 +9,7 @@ import type { Task } from "@/types/database.types";
 import { useUpdateTask, useDeleteTask } from "@/hooks/use-tasks";
 import { useSubtasks, useCreateSubtask, useUpdateSubtask, useDeleteSubtask } from "@/hooks/use-subtasks";
 import { useProjects } from "@/hooks/use-projects";
-import { PRIORITY_LABELS, STATUS_LABELS, CATEGORY_LABELS } from "@/lib/validations/task";
+import { PRIORITY_LABELS, PRIORITY_DOT, RECURRENCE_LABELS, STATUS_LABELS, CATEGORY_LABELS } from "@/lib/validations/task";
 import { clsx } from "clsx";
 
 interface TaskDrawerProps {
@@ -17,19 +17,15 @@ interface TaskDrawerProps {
   onClose: () => void;
 }
 
-const PRIORITY_COLOR: Record<string, string> = {
-  urgent: "#9B3A3A",
-  high: "#6E7D8B",
-  medium: "#B8860B",
-  low: "#D8D1C5",
-};
-
-const RECURRENCE_LABELS: Record<string, string> = {
-  daily: "Diária",
-  weekdays: "Dias úteis (seg a sex)",
-  weekly: "Semanal",
-  monthly: "Mensal",
-  custom: "Personalizada",
+const FIELD: React.CSSProperties = {
+  width: "100%",
+  fontFamily: "var(--font-ui)",
+  fontSize: "13px",
+  color: "var(--ink)",
+  background: "var(--surface)",
+  border: "1px solid var(--divider)",
+  borderRadius: "10px",
+  padding: "8px 12px",
 };
 
 export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
@@ -104,20 +100,19 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
         className="fixed right-0 top-0 bottom-0 z-50 flex flex-col"
         style={{
           width: "min(480px, 100vw)",
-          background: "#FAF7F2",
-          borderLeft: "1px solid #D8D1C5",
-          boxShadow: "-8px 0 32px rgba(38,43,48,0.08)",
+          background: "var(--bg)",
+          boxShadow: "var(--shadow-lg)",
         }}
       >
         {/* Header */}
         <div
           className="flex items-center justify-between px-5 py-4 shrink-0"
-          style={{ borderBottom: "1px solid #D8D1C5", background: "#F4EFE6" }}
+          style={{ borderBottom: "1px solid var(--divider)", background: "var(--surface)" }}
         >
           <div className="flex items-center gap-2.5">
             <div
               className="w-2 h-2 rounded-full shrink-0"
-              style={{ background: PRIORITY_COLOR[task.priority] }}
+              style={{ background: PRIORITY_DOT[task.priority] }}
             />
             <span
               style={{
@@ -125,7 +120,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
                 fontSize: "9px",
                 letterSpacing: "0.28em",
                 textTransform: "uppercase",
-                color: "rgba(102,109,115,0.6)",
+                color: "var(--ink-3)",
               }}
             >
               Detalhe da tarefa
@@ -134,7 +129,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
           <button
             onClick={onClose}
             className="p-1.5 transition-opacity hover:opacity-60"
-            style={{ color: "#666D73" }}
+            style={{ color: "var(--ink-3)" }}
             aria-label="Fechar"
           >
             <X size={16} />
@@ -156,7 +151,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
               fontFamily: "var(--font-display)",
               fontSize: "1.5rem",
               letterSpacing: "0.04em",
-              color: "#262B30",
+              color: "var(--blue-deep)",
               lineHeight: 1.2,
             }}
           />
@@ -172,12 +167,12 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
             style={{
               fontFamily: "var(--font-ui)",
               fontSize: "13px",
-              color: "#666D73",
+              color: "var(--ink-3)",
               lineHeight: 1.6,
             }}
           />
 
-          <div style={{ height: "1px", background: "#D8D1C5" }} />
+          <div style={{ height: "1px", background: "var(--divider)" }} />
 
           {/* Meta fields grid */}
           <div className="grid grid-cols-2 gap-3">
@@ -203,17 +198,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
             <select
               value={task.category ?? "outros"}
               onChange={e => updateTask.mutate({ id: task.id, data: { category: e.target.value as Task["category"] } })}
-              style={{
-                width: "100%",
-                fontFamily: "var(--font-ui)",
-                fontSize: "13px",
-                color: "#262B30",
-                background: "#F4EFE6",
-                border: "1px solid #D8D1C5",
-                borderRadius: "2px",
-                padding: "8px 12px",
-                cursor: "pointer",
-              }}
+              style={{ ...FIELD, cursor: "pointer" }}
             >
               {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
@@ -229,15 +214,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
               defaultValue={task.due_date?.slice(0, 10) ?? ""}
               onBlur={e => updateTask.mutate({ id: task.id, data: { due_date: e.target.value || undefined } })}
               className="w-full outline-none"
-              style={{
-                fontFamily: "var(--font-ui)",
-                fontSize: "13px",
-                color: "#262B30",
-                background: "#F4EFE6",
-                border: "1px solid #D8D1C5",
-                borderRadius: "2px",
-                padding: "8px 12px",
-              }}
+              style={FIELD}
             />
           </div>
 
@@ -249,22 +226,14 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
                 value={task.project_id ?? ""}
                 onChange={e => updateTask.mutate({ id: task.id, data: { project_id: e.target.value || null } })}
                 className="w-full appearance-none outline-none pr-8"
-                style={{
-                  fontFamily: "var(--font-ui)",
-                  fontSize: "13px",
-                  color: task.project_id ? "#262B30" : "#999",
-                  background: "#F4EFE6",
-                  border: "1px solid #D8D1C5",
-                  borderRadius: "2px",
-                  padding: "8px 12px",
-                }}
+                style={{ ...FIELD, color: task.project_id ? "var(--ink)" : "var(--ink-3)" }}
               >
                 <option value="">Nenhum projeto</option>
                 {projects.map(p => (
                   <option key={p.id} value={p.id}>{p.title}</option>
                 ))}
               </select>
-              <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "#999" }} />
+              <ChevronDown size={12} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--ink-3)" }} />
             </div>
           </div>
 
@@ -274,17 +243,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
             <select
               value={task.recurrence ?? ""}
               onChange={e => updateTask.mutate({ id: task.id, data: { recurrence: (e.target.value || null) as Task["recurrence"] } })}
-              style={{
-                width: "100%",
-                fontFamily: "var(--font-ui)",
-                fontSize: "13px",
-                color: task.recurrence ? "#262B30" : "#999",
-                background: "#F4EFE6",
-                border: "1px solid #D8D1C5",
-                borderRadius: "2px",
-                padding: "8px 12px",
-                cursor: "pointer",
-              }}
+              style={{ ...FIELD, cursor: "pointer", color: task.recurrence ? "var(--ink)" : "var(--ink-3)" }}
             >
               <option value="">Sem recorrência</option>
               {Object.entries(RECURRENCE_LABELS).map(([v, l]) => (
@@ -293,7 +252,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
             </select>
           </div>
 
-          <div style={{ height: "1px", background: "#D8D1C5" }} />
+          <div style={{ height: "1px", background: "var(--divider)" }} />
 
           {/* Subtasks */}
           <div className="space-y-2.5">
@@ -303,7 +262,7 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
                 {subtasks.length > 0 && (
                   <span
                     className="ml-2 px-1.5 py-0.5"
-                    style={{ fontFamily: "var(--font-ui)", fontSize: "9px", fontWeight: 700, color: "#6E7D8B", background: "rgba(110,125,139,0.12)", borderRadius: "2px" }}
+                    style={{ fontFamily: "var(--font-ui)", fontSize: "9px", fontWeight: 700, color: "var(--blue-deep)", background: "var(--blue-baby)", borderRadius: "100px" }}
                   >
                     {subtasks.filter(s => s.completed).length}/{subtasks.length}
                   </span>
@@ -313,12 +272,12 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
 
             {/* Progress bar */}
             {subtasks.length > 0 && (
-              <div className="h-1 rounded-full overflow-hidden" style={{ background: "#D8D1C5" }}>
+              <div className="h-1 rounded-full overflow-hidden" style={{ background: "var(--divider)" }}>
                 <div
                   className="h-full transition-all duration-300"
                   style={{
                     width: `${Math.round((subtasks.filter(s => s.completed).length / subtasks.length) * 100)}%`,
-                    background: "#4A7C59",
+                    background: "var(--blue)",
                     borderRadius: "2px",
                   }}
                 />
@@ -340,24 +299,24 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
                       onClick={() => updateSubtask.mutate({ id: s.id, data: { completed: !s.completed } })}
                       className="shrink-0 w-4 h-4 flex items-center justify-center transition-colors"
                       style={{
-                        border: `1.5px solid ${s.completed ? "#4A7C59" : "#D8D1C5"}`,
+                        border: `1.5px solid ${s.completed ? "var(--gold)" : "var(--blue)"}`,
                         borderRadius: "2px",
-                        background: s.completed ? "#4A7C59" : "transparent",
+                        background: s.completed ? "var(--gold)" : "transparent",
                       }}
                       aria-label={s.completed ? "Desmarcar" : "Concluir"}
                     >
-                      {s.completed && <Check size={9} color="white" strokeWidth={3} />}
+                      {s.completed && <Check size={9} color="var(--blue-deep)" strokeWidth={3} />}
                     </button>
                     <span
                       className={clsx("flex-1 font-ui text-[13px]", s.completed && "line-through opacity-40")}
-                      style={{ color: "#262B30" }}
+                      style={{ color: "var(--ink)" }}
                     >
                       {s.title}
                     </span>
                     <button
                       onClick={() => deleteSubtaskMut.mutate(s.id)}
                       className="opacity-0 group-hover:opacity-100 p-1 transition-opacity"
-                      style={{ color: "#D8D1C5" }}
+                      style={{ color: "var(--ink-3)" }}
                       aria-label="Remover subtarefa"
                     >
                       <X size={12} />
@@ -375,21 +334,13 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
                 onKeyDown={e => e.key === "Enter" && handleAddSubtask()}
                 placeholder="Nova subtarefa..."
                 className="flex-1 outline-none"
-                style={{
-                  fontFamily: "var(--font-ui)",
-                  fontSize: "13px",
-                  color: "#262B30",
-                  background: "#F4EFE6",
-                  border: "1px solid #D8D1C5",
-                  borderRadius: "2px",
-                  padding: "7px 10px",
-                }}
+                style={FIELD}
               />
               <button
                 onClick={handleAddSubtask}
                 disabled={!newSubtask.trim() || createSubtask.isPending}
                 className="px-3 py-2 transition-opacity hover:opacity-80 disabled:opacity-30"
-                style={{ background: "#6E7D8B", borderRadius: "2px", color: "#F4EFE6" }}
+                style={{ background: "var(--blue)", borderRadius: "10px", color: "white" }}
                 aria-label="Adicionar subtarefa"
               >
                 <Plus size={14} />
@@ -401,14 +352,14 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
         {/* Footer */}
         <div
           className="shrink-0 px-5 py-4 flex items-center justify-between"
-          style={{ borderTop: "1px solid #D8D1C5", background: "#F4EFE6" }}
+          style={{ borderTop: "1px solid var(--divider)", background: "var(--surface)" }}
         >
           <span
             style={{
               fontFamily: "var(--font-ui)",
               fontSize: "10px",
               letterSpacing: "0.1em",
-              color: "rgba(102,109,115,0.5)",
+              color: "var(--ink-3)",
             }}
           >
             {task.created_at ? `Criada em ${format(parseISO(task.created_at), "dd MMM yyyy", { locale: ptBR })}` : ""}
@@ -419,12 +370,12 @@ export function TaskDrawer({ task, onClose }: TaskDrawerProps) {
               "flex items-center gap-1.5 px-3 py-2 font-ui text-xs transition-colors",
               confirmDelete
                 ? "text-white"
-                : "text-red-700 hover:bg-red-50"
+                : "text-[var(--late)] hover:bg-[var(--late)]/10"
             )}
             style={{
-              borderRadius: "2px",
-              background: confirmDelete ? "#9B3A3A" : "transparent",
-              border: `1px solid ${confirmDelete ? "#9B3A3A" : "rgba(155,58,58,0.3)"}`,
+              borderRadius: "10px",
+              background: confirmDelete ? "var(--late)" : "transparent",
+              border: `1px solid ${confirmDelete ? "var(--late)" : "rgba(201,64,64,0.3)"}`,
             }}
           >
             <Trash2 size={12} />
@@ -445,7 +396,7 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
         fontWeight: 700,
         letterSpacing: "0.28em",
         textTransform: "uppercase",
-        color: "rgba(102,109,115,0.6)",
+        color: "var(--ink-3)",
       }}
     >
       {children}
@@ -472,21 +423,13 @@ function MetaSelect({
           value={value}
           onChange={e => onChange(e.target.value)}
           className="w-full appearance-none outline-none pr-7"
-          style={{
-            fontFamily: "var(--font-ui)",
-            fontSize: "13px",
-            color: "#262B30",
-            background: "#F4EFE6",
-            border: "1px solid #D8D1C5",
-            borderRadius: "2px",
-            padding: "8px 10px",
-          }}
+          style={FIELD}
         >
           {options.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
-        <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "#999" }} />
+        <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--ink-3)" }} />
       </div>
     </div>
   );

@@ -32,6 +32,21 @@ export const PRIORITY_COLORS: Record<string, string> = {
   urgent: "text-danger bg-danger/20 font-semibold",
 };
 
+export const PRIORITY_DOT: Record<string, string> = {
+  urgent: "#C94040",
+  high: "#E07B3A",
+  medium: "#E6B84E",
+  low: "#2B5C85",
+};
+
+export const RECURRENCE_LABELS: Record<string, string> = {
+  daily: "Diária",
+  weekdays: "Dias úteis (seg a sex)",
+  weekly: "Semanal",
+  monthly: "Mensal",
+  custom: "Personalizada",
+};
+
 export const CATEGORY_LABELS: Record<string, string> = {
   domestico:    "Doméstico",
   estudos:      "Estudos",
