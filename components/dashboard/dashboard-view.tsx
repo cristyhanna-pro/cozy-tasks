@@ -75,7 +75,7 @@ export function DashboardView() {
 
   // Captura rápida: cria a tarefa para hoje
   async function handleCapture(title: string, priority: "low" | "high") {
-    await createTask.mutateAsync({
+    const res = await createTask.mutateAsync({
       values: {
         title,
         status: "todo",
@@ -84,6 +84,8 @@ export function DashboardView() {
         category: "outros",
       },
     });
+    // The action reports failure as { error }, not by throwing; the tile catches this.
+    if ("error" in res && res.error) throw new Error(res.error);
   }
 
   return (

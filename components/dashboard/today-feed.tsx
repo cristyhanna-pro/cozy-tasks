@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { differenceInCalendarDays, format, formatDistanceToNowStrict, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Star } from "lucide-react";
@@ -208,7 +209,11 @@ function AddTile({ tile, setTile, inputRef, onCapture }: TileProps) {
 
   if (!tile.open) {
     return (
-      <button type="button" onClick={() => update({ open: true })} className="font-ui flex w-full items-center justify-center text-xs font-semibold" style={box}>
+      <button type="button" onClick={() => {
+          // Focus inside the tap (iOS opens the keyboard only then), never on a column-change remount.
+          flushSync(() => update({ open: true }));
+          inputRef.current?.focus();
+        }} className="font-ui flex w-full items-center justify-center text-xs font-semibold" style={box}>
         + tarefa de hoje
       </button>
     );
@@ -217,7 +222,7 @@ function AddTile({ tile, setTile, inputRef, onCapture }: TileProps) {
     <div className="flex flex-col justify-center gap-2 p-3" style={box}>
       <input
         ref={inputRef}
-        autoFocus
+        readOnly={tile.saving}
         value={tile.text}
         onChange={e => update({ text: e.target.value })}
         onKeyDown={e => {
