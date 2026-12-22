@@ -11,6 +11,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/calendar": "Calendário",
   "/estoque": "Estoque",
   "/mural": "Mural",
+  "/conquistas": "Conquistas",
   "/settings": "Configurações",
 };
 

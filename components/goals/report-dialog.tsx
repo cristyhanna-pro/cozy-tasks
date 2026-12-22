@@ -18,12 +18,13 @@ const EMPTY = { dificil: "", mudou: "", orgulho: "", livre: "" };
 // Unsent answers by goal_months id: closing (Escape, back, "Fechar") must not lose them.
 const drafts = new Map<string, typeof EMPTY>();
 
-/** Mount to open; `onClose` should unmount it. */
+/** Mount to open; `onClose` should unmount it. A month with a written report opens read-only. */
 export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [report, setReport] = useState(() => drafts.get(month.id) ?? EMPTY);
   const save = useSaveMonthReport();
   const osReduced = useReducedMotion();
+  const saved = month.report_written_at ? (month.report as Partial<typeof EMPTY> | null) ?? {} : null;
 
   const index = Number(month.month.slice(5, 7)) - 1;
   const trophy = TROPHIES[index];
@@ -31,7 +32,10 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
 
   // showModal gives focus trap and Esc (which fires onClose) for free.
   useEffect(() => {
-    dialogRef.current?.showModal();
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    // showModal focuses the button at the bottom; a long saved report must open at the top.
+    if (dialog) dialog.scrollTop = 0;
   }, []);
 
   return (
@@ -47,7 +51,18 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
         Relatório de {MONTH_NAMES_PT[index]}
       </h2>
 
-      {save.isSuccess ? (
+      {saved ? (
+        <dl className="font-ui mt-3 space-y-3 text-sm">
+          {QUESTIONS.map(({ key, label }) =>
+            saved[key] ? (
+              <div key={key}>
+                <dt className="font-semibold">{label}</dt>
+                <dd className="mt-1 whitespace-pre-wrap break-words">{saved[key]}</dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+      ) : save.isSuccess ? (
         <motion.div
           role="status"
           className="flex flex-col items-center gap-3 py-6"
