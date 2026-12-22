@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { Trophy } from "lucide-react";
+import { useSaveMonthReport } from "@/hooks/use-goals";
+import { MONTH_NAMES_PT, TROPHIES } from "@/lib/goals/progress";
+import type { GoalMonth } from "@/types/database.types";
+
+const QUESTIONS = [
+  { key: "dificil", label: "O que foi mais difícil?" },
+  { key: "mudou", label: "O que mudou em você?" },
+  { key: "orgulho", label: "Do que você mais se orgulha?" },
+  { key: "livre", label: "Escreva livre" },
+] as const;
+
+/** Mount to open; `onClose` should unmount it. */
+export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [report, setReport] = useState({ dificil: "", mudou: "", orgulho: "", livre: "" });
+  const save = useSaveMonthReport();
+  const osReduced = useReducedMotion();
+
+  const index = Number(month.month.slice(5, 7)) - 1;
+  const trophy = TROPHIES[index];
+  const incomplete = QUESTIONS.some((q) => q.key !== "livre" && !report[q.key].trim());
+
+  // showModal gives focus trap and Esc (which fires onClose) for free.
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
+
+  return (
+    // No close on backdrop tap: it would throw away the typed answers.
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="report-title"
+      onClose={onClose}
+      className="m-auto max-h-[90dvh] w-[min(100%-2rem,28rem)] overflow-y-auto rounded-[20px] border-0 p-5 backdrop:bg-black/60"
+      style={{ background: "var(--surface)", color: "var(--ink)" }}
+    >
+      <h2 id="report-title" className="font-ui text-base font-semibold">
+        Relatório de {MONTH_NAMES_PT[index]}
+      </h2>
+
+      {save.isSuccess ? (
+        <motion.div
+          role="status"
+          className="flex flex-col items-center gap-3 py-6"
+          // Only rendered after a submit, so localStorage is always available here.
+          initial={osReduced || localStorage.getItem("cozy_reduced_motion") === "true" ? false : { scale: 0.3, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", bounce: 0.4 }}
+        >
+          <Trophy size={96} color={trophy.color} aria-hidden />
+          <p className="font-ui text-lg font-semibold">Troféu {trophy.name}</p>
+        </motion.div>
+      ) : (
+        <form
+          className="mt-3 space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate({ month: month.month, report });
+          }}
+        >
+          {QUESTIONS.map(({ key, label }) => (
+            <label key={key} className="font-ui block text-sm">
+              {label}
+              <textarea
+                value={report[key]}
+                onChange={(e) => setReport({ ...report, [key]: e.target.value })}
+                required={key !== "livre"}
+                maxLength={key === "livre" ? 4000 : 2000}
+                rows={3}
+                className="mt-1 w-full rounded-lg p-3 text-base"
+                style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
+              />
+            </label>
+          ))}
+          {save.error && (
+            <p role="alert" className="font-ui text-xs" style={{ color: "#9B3A3A" }}>{save.error.message}</p>
+          )}
+          <button
+            type="submit"
+            disabled={incomplete || save.isPending}
+            className="font-ui min-h-11 w-full rounded-lg text-sm font-semibold disabled:opacity-50"
+            style={{ background: "#1C3A30", color: "#F2ECE1" }}
+          >
+            {save.isPending ? "Salvando…" : "Enviar relatório"}
+          </button>
+        </form>
+      )}
+
+      <button
+        // Remount on success so autoFocus moves focus here after the form is gone.
+        key={String(save.isSuccess)}
+        type="button"
+        autoFocus={save.isSuccess}
+        onClick={() => dialogRef.current?.close()}
+        className="font-ui mt-2 min-h-11 w-full rounded-lg text-sm"
+      >
+        Fechar
+      </button>
+    </dialog>
+  );
+}

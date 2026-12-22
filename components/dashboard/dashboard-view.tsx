@@ -13,6 +13,7 @@ import { caredWeek, todayProgress } from "@/utils/metrics";
 import type { Task } from "@/types/database.types";
 import { BuySoonWidget } from "@/components/dashboard/buy-soon-widget";
 import { CardCredit } from "@/components/mural/card-credit";
+import { GoalsCard } from "@/components/goals/goals-card";
 import { NextCardTeaser } from "@/components/mural/next-card-teaser";
 import { useMuralCards } from "@/hooks/use-mural";
 
@@ -229,6 +230,8 @@ export function DashboardView() {
         className="flex-1 max-w-3xl mx-auto w-full px-6 py-7 space-y-6"
         style={{ background: "transparent" }}
       >
+
+        <GoalsCard />
 
         {/* ── PRÓXIMA CARTA DO MURAL ─────────────────────────────────────────────── */}
         <div className="animate-appear">
