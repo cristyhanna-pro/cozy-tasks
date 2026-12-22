@@ -380,6 +380,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      mural_cards: {
+        Row: {
+          id: string;
+          user_id: string;
+          photo_id: string;
+          theme: string;
+          golden: boolean;
+          task_id: string | null;
+          revealed_on: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          photo_id: string;
+          theme: string;
+          golden?: boolean;
+          task_id?: string | null;
+          revealed_on: string;
+          created_at?: string;
+        };
+        Update: {
+          photo_id?: string;
+          theme?: string;
+          golden?: boolean;
+          task_id?: string | null;
+          revealed_on?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -402,5 +432,6 @@ export type BodyLog = Tables<"body_logs">;
 export type StockItem = Tables<"stock_items">;
 export type StockEvent = Tables<"stock_events">;
 export type PushSubscriptionRow = Tables<"push_subscriptions">;
+export type MuralCard = Tables<"mural_cards">;
 export type StockEventType = "compra" | "acabou" | "contagem";
 export type TaskCategory = "domestico" | "estudos" | "trabalho" | "compromissos" | "outros";
