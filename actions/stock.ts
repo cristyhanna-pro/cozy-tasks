@@ -48,7 +48,11 @@ async function loadItem(ctx: Ctx, id: string): Promise<StockItem | null> {
 
 /** Best effort: a leftover object in the private bucket is acceptable. */
 async function removePhoto(ctx: Ctx, path: string) {
-  await ctx.supabase.storage.from(STOCK_PHOTO_BUCKET).remove([path]);
+  try {
+    await ctx.supabase.storage.from(STOCK_PHOTO_BUCKET).remove([path]);
+  } catch {
+    // The DB write already succeeded; its result must not depend on Storage.
+  }
 }
 
 /** Creates the buy task when the item is low and has none. Returns the item with buy_task_id set. */
