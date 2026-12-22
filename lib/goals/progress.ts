@@ -76,9 +76,10 @@ export function trophyState(
   checks: GoalCheck[],
   today: string,
 ): "won" | "awaiting_report" | "none" {
+  // Once written the trophy is kept; "perfect and ended" is gated where the report is saved.
+  if (month.report_written_at) return "won";
   const ended = monthKey(today) > monthKey(month.month);
-  if (!ended || !isPerfectMonth(checks, month.month)) return "none";
-  return month.report_written_at ? "won" : "awaiting_report";
+  return ended && isPerfectMonth(checks, month.month) ? "awaiting_report" : "none";
 }
 
 export function windowPending(checks: GoalCheck[], today: string): string[] {

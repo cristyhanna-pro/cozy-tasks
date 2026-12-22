@@ -56,10 +56,15 @@ describe("metas progress", () => {
     const open = { month: "2026-12-01", report_written_at: null };
     const written = { ...open, report_written_at: "2027-01-01T10:00:00Z" };
     expect(trophyState(open, checks, "2026-12-31")).toBe("none");
-    expect(trophyState(written, checks, "2026-12-31")).toBe("none");
     expect(trophyState(open, checks, "2027-01-01")).toBe("awaiting_report");
     expect(trophyState(written, checks, "2027-01-01")).toBe("won");
-    expect(trophyState(written, checks.slice(1), "2027-01-01")).toBe("none");
+    expect(trophyState(open, checks.slice(1), "2027-01-01")).toBe("none");
+  });
+
+  it("trophyState keeps the trophy after the report, even if a day is unchecked", () => {
+    const written = { month: "2026-12-01", report_written_at: "2027-01-01T10:00:00Z" };
+    const checks = range("2026-12-01", 31).flatMap(full).slice(0, -1);
+    expect(trophyState(written, checks, "2027-01-02")).toBe("won");
   });
 
   it("windowPending lists the last two unfinished days, newest first", () => {
