@@ -50,11 +50,25 @@ describe("splitHome", () => {
 });
 
 describe("pinHeight", () => {
-  it("is stable and always one of the five heights", () => {
-    for (let i = 0; i < 12; i++) {
-      const h = pinHeight(i, "Lavar roupa");
-      expect(h).toBe(pinHeight(i, "Lavar roupa"));
-      expect([150, 190, 130, 170, 210]).toContain(h);
+  const HEIGHTS = [150, 190, 130, 170, 210];
+
+  it("is stable for the same input and always one of the five heights", () => {
+    for (let i = 0; i < 20; i++) {
+      const h = pinHeight(`task-${i}`, "Lavar roupa");
+      expect(h).toBe(pinHeight(`task-${i}`, "Lavar roupa"));
+      expect(HEIGHTS).toContain(h);
     }
+  });
+
+  it("does not depend on the pin's position in the feed", () => {
+    const tasks = [task("a", "todo", TODAY), task("b", "todo", TODAY), task("c", "done", TODAY)];
+    const before = tasks.map(t => pinHeight(t.id, "x"));
+    const after = [...tasks].reverse().map(t => pinHeight(t.id, "x")).reverse();
+    expect(after).toEqual(before);
+  });
+
+  it("varies across tasks", () => {
+    const seen = new Set(Array.from({ length: 30 }, (_, i) => pinHeight(`id-${i}`, "x")));
+    expect(seen.size).toBeGreaterThan(1);
   });
 });

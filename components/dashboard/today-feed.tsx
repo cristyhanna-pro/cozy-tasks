@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { differenceInCalendarDays, format, formatDistanceToNowStrict, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Star } from "lucide-react";
@@ -65,16 +65,18 @@ type MasonryProps = {
 
 export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion, onToggle, onCapture }: MasonryProps) {
   const [viewing, setViewing] = useState<FeedPhoto | null>(null);
+  // Lives here, not in the tile: the tile moves columns (remounts) as the feed changes.
+  const [tile, setTile] = useState<TileState>(CLOSED_TILE);
+  const inputRef = useRef<HTMLInputElement>(null);
   const columns: Task[][] = [[], []];
   const heights = [0, 0];
   feed.forEach((t, i) => {
     columns[i % 2].push(t);
-    heights[i % 2] += pinHeight(i, t.title);
+    heights[i % 2] += pinHeight(t.id, t.title);
   });
   const tileColumn = heights[1] < heights[0] ? 1 : 0;
 
   const pin = (task: Task) => {
-    const i = feed.indexOf(task);
     const photo = photos[task.id];
     const revealed = task.status === "done" || completingIds.has(task.id);
     const late = task.status !== "done" && task.due_date ? overdueLabel(task.due_date, today) : null;
@@ -83,7 +85,7 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
         <div
           className="relative overflow-hidden"
           style={{
-            height: pinHeight(i, task.title),
+            height: pinHeight(task.id, task.title),
             borderRadius: "16px",
             boxShadow: "var(--shadow-float)",
             background: photo?.color ?? "var(--blue-baby)",
@@ -162,7 +164,7 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
         {columns.map((col, c) => (
           <div key={c} className="min-w-0 flex-1">
             {col.map(pin)}
-            {c === tileColumn && <AddTile onCapture={onCapture} />}
+            {c === tileColumn && <AddTile tile={tile} setTile={setTile} inputRef={inputRef} onCapture={onCapture} />}
           </div>
         ))}
       </div>
@@ -171,17 +173,30 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
   );
 }
 
-function AddTile({ onCapture }: { onCapture: MasonryProps["onCapture"] }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [priority, setPriority] = useState<"low" | "high">("low");
+type TileState = { open: boolean; text: string; priority: "low" | "high"; saving: boolean; failed: boolean };
+const CLOSED_TILE: TileState = { open: false, text: "", priority: "low", saving: false, failed: false };
+
+type TileProps = {
+  tile: TileState;
+  setTile: React.Dispatch<React.SetStateAction<TileState>>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onCapture: MasonryProps["onCapture"];
+};
+
+function AddTile({ tile, setTile, inputRef, onCapture }: TileProps) {
+  const update = (patch: Partial<TileState>) => setTile(t => ({ ...t, ...patch }));
 
   async function submit() {
-    const title = text.trim();
-    if (!title) return;
-    await onCapture(title, priority);
-    setText("");
-    setPriority("low");
+    const title = tile.text.trim();
+    if (!title || tile.saving) return;
+    update({ saving: true, failed: false });
+    try {
+      await onCapture(title, tile.priority);
+      update({ text: "", priority: "low", saving: false });
+      inputRef.current?.focus();
+    } catch {
+      update({ saving: false, failed: true }); // keep the typed text
+    }
   }
 
   const box: React.CSSProperties = {
@@ -191,9 +206,9 @@ function AddTile({ onCapture }: { onCapture: MasonryProps["onCapture"] }) {
     color: "var(--blue)",
   };
 
-  if (!open) {
+  if (!tile.open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="font-ui flex w-full items-center justify-center text-xs font-semibold" style={box}>
+      <button type="button" onClick={() => update({ open: true })} className="font-ui flex w-full items-center justify-center text-xs font-semibold" style={box}>
         + tarefa de hoje
       </button>
     );
@@ -201,31 +216,37 @@ function AddTile({ onCapture }: { onCapture: MasonryProps["onCapture"] }) {
   return (
     <div className="flex flex-col justify-center gap-2 p-3" style={box}>
       <input
+        ref={inputRef}
         autoFocus
-        value={text}
-        onChange={e => setText(e.target.value)}
+        value={tile.text}
+        onChange={e => update({ text: e.target.value })}
         onKeyDown={e => {
           if (e.key === "Enter") submit();
-          if (e.key === "Escape" && !text) setOpen(false);
+          if (e.key === "Escape" && !tile.text) setTile(CLOSED_TILE);
         }}
         placeholder="Nova tarefa..."
         aria-label="Nova tarefa de hoje"
         className="font-ui w-full bg-transparent text-sm outline-none"
         style={{ color: "var(--ink)" }}
       />
+      {tile.failed && (
+        <p role="alert" className="font-ui text-xs" style={{ color: "var(--late)" }}>
+          Não consegui salvar. Tente de novo.
+        </p>
+      )}
       <div className="flex items-center justify-between">
         <button
           type="button"
-          onClick={() => setPriority(p => (p === "low" ? "high" : "low"))}
+          onClick={() => update({ priority: tile.priority === "low" ? "high" : "low" })}
           aria-label="Prioridade alta"
-          title={priority === "high" ? "Alta prioridade" : "Prioridade normal"}
+          title={tile.priority === "high" ? "Alta prioridade" : "Prioridade normal"}
           className="p-1"
         >
-          <Star size={16} fill={priority === "high" ? "var(--gold)" : "none"} style={{ color: "var(--blue)" }} />
+          <Star size={16} fill={tile.priority === "high" ? "var(--gold)" : "none"} style={{ color: "var(--blue)" }} />
         </button>
-        {text.trim() && (
-          <button type="button" onClick={submit} className="font-ui text-xs font-semibold">
-            Adicionar ↵
+        {tile.text.trim() && (
+          <button type="button" onClick={submit} disabled={tile.saving} className="font-ui text-xs font-semibold disabled:opacity-50">
+            {tile.saving ? "Salvando…" : "Adicionar ↵"}
           </button>
         )}
       </div>

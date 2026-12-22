@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { photoHash } from "@/lib/mural/assign";
 import type { Task } from "@/types/database.types";
 
 const localDay = (iso: string) => format(new Date(iso), "yyyy-MM-dd");
@@ -25,6 +26,7 @@ export function splitHome(
   return { feed: [...pending, ...done], later };
 }
 
-export function pinHeight(index: number, title: string): number {
-  return [150, 190, 130, 170, 210][(index + title.length) % 5];
+// Keyed by task id, so a pin keeps its height when others are added or completed.
+export function pinHeight(id: string, title: string): number {
+  return [150, 190, 130, 170, 210][(photoHash(id, "pin") + title.length) % 5];
 }
