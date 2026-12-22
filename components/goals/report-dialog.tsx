@@ -48,7 +48,7 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
       style={{ background: "var(--surface)", color: "var(--ink)" }}
     >
       <h2 id="report-title" className="font-ui text-base font-semibold">
-        Relatório de {MONTH_NAMES_PT[index]}
+        Relatório de {MONTH_NAMES_PT[index]} {month.month.slice(0, 4)}
       </h2>
 
       {saved ? (
