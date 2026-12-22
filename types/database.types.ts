@@ -296,6 +296,7 @@ export type Database = {
           last_counted_on: string;
           last_notified_on: string | null;
           buy_task_id: string | null;
+          photo_path: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -310,6 +311,7 @@ export type Database = {
           last_counted_on: string;
           last_notified_on?: string | null;
           buy_task_id?: string | null;
+          photo_path?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -322,6 +324,7 @@ export type Database = {
           last_counted_on?: string;
           last_notified_on?: string | null;
           buy_task_id?: string | null;
+          photo_path?: string | null;
           updated_at?: string;
         };
         Relationships: [];

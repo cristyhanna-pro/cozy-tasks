@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCalendarContext } from "@/lib/google/session";
 import { createBuyTaskForItem } from "@/lib/stock-tasks";
+import { isOwnStockPhotoPath, STOCK_PHOTO_BUCKET } from "@/lib/stock-photos";
 import {
   buyTaskDueDate,
   learnedDaysPerUnit,
@@ -27,6 +28,7 @@ type Result = { item: StockItem } | { error: string };
 
 const INVALID = { error: "Dados inválidos" };
 const NOT_FOUND = { error: "Item não encontrado" };
+const NO_PHOTO = { error: "Foto obrigatória" };
 
 function revalidate(withTasks = false) {
   revalidatePath("/estoque");
@@ -42,6 +44,11 @@ async function loadItem(ctx: Ctx, id: string): Promise<StockItem | null> {
     .eq("user_id", ctx.user.id)
     .single();
   return data;
+}
+
+/** Best effort: a leftover object in the private bucket is acceptable. */
+async function removePhoto(ctx: Ctx, path: string) {
+  await ctx.supabase.storage.from(STOCK_PHOTO_BUCKET).remove([path]);
 }
 
 /** Creates the buy task when the item is low and has none. Returns the item with buy_task_id set. */
@@ -111,6 +118,7 @@ export async function createStockItem(values: StockItemFormValues, today: string
   const ctx = await getCalendarContext();
   if (!ctx) return { error: "Não autenticado" };
 
+  if (!isOwnStockPhotoPath(String(values.photo_path ?? ""), ctx.user.id)) return NO_PHOTO;
   const parsed = stockItemSchema.safeParse(values);
   const day = dateSchema.safeParse(today);
   if (!parsed.success || !day.success) return INVALID;
@@ -125,6 +133,7 @@ export async function createStockItem(values: StockItemFormValues, today: string
       days_per_unit: parsed.data.days_per_unit,
       min_quantity: parsed.data.min_quantity,
       last_counted_on: day.data,
+      photo_path: parsed.data.photo_path,
     })
     .select()
     .single();
@@ -147,11 +156,13 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
   if (!current) return NOT_FOUND;
 
   const { quantity, ...rest } = parsed.data;
+  if (rest.photo_path !== undefined && !isOwnStockPhotoPath(rest.photo_path, ctx.user.id)) return NO_PHOTO;
   const patch: StockUpdate = {
     ...(rest.name !== undefined && { name: rest.name }),
     ...(rest.category !== undefined && { category: rest.category }),
     ...(rest.min_quantity !== undefined && { min_quantity: rest.min_quantity }),
     ...(rest.days_per_unit !== undefined && { days_per_unit: rest.days_per_unit }),
+    ...(rest.photo_path !== undefined && { photo_path: rest.photo_path }),
   };
 
   // The UI sends quantity only when the user changed the displayed estimate, so any given quantity is a real count.
@@ -164,6 +175,7 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
 
   const saved = await saveItem(ctx, id, patch);
   if ("error" in saved) return saved;
+  if (current.photo_path && current.photo_path !== saved.photo_path) await removePhoto(ctx, current.photo_path);
   const item = await ensureBuyTask(ctx, saved, day.data);
   revalidate(item.buy_task_id !== saved.buy_task_id);
   return { item };
@@ -181,6 +193,7 @@ export async function deleteStockItem(id: string): Promise<{ ok: true } | { erro
 
   const { error } = await ctx.supabase.from("stock_items").delete().eq("id", id).eq("user_id", ctx.user.id);
   if (error) return { error: error.message };
+  if (item.photo_path) await removePhoto(ctx, item.photo_path);
   revalidate(true);
   return { ok: true };
 }

@@ -8,7 +8,7 @@ import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/sto
 import { actionButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
 import type { StockItem } from "@/types/database.types";
 
-type Field = keyof StockItemFormValues;
+type Field = Exclude<keyof StockItemFormValues, "photo_path">;
 
 const FIELDS: { key: Field; label: string; hint?: string; numeric?: boolean; min?: number }[] = [
   { key: "name", label: "Nome" },
@@ -66,7 +66,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     e.preventDefault();
     if (mutation.isPending) return;
     const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
-    const parsed = stockItemSchema.safeParse({
+    const parsed = stockItemSchema.omit({ photo_path: true }).safeParse({
       name: values.name.trim(),
       category: values.category.trim() || undefined,
       quantity: num(values.quantity),
@@ -81,7 +81,8 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     setInvalid(null);
 
     if (!item) {
-      create.mutate(parsed.data, { onSuccess: onClose });
+      // shortcut: no photo input yet, so the server answers "Foto obrigatória"; Task 8 sends the real path.
+      create.mutate({ ...parsed.data, photo_path: "" }, { onSuccess: onClose });
       return;
     }
     // Send only what the user changed: an unchanged quantity would record a fake "contagem".
