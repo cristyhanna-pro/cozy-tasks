@@ -4,18 +4,20 @@ const { getPool } = vi.hoisted(() => ({ getPool: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/mural/pool", () => ({ getPool }));
 
+import { assignPhotos } from "./assign";
+import type { MuralPhoto } from "./pick";
 import { revealForTask } from "./reveal";
 
 const photo = (id: string) => ({ id, theme: "arte" });
 const TODAY = "2026-12-21";
-const doneToday = { status: "done", due_date: TODAY, updated_at: "2026-12-21T15:00:00Z" };
-const pendingToday = { status: "todo", due_date: TODAY, updated_at: "2026-12-20T15:00:00Z" };
+const doneToday = { id: "t1", status: "done", due_date: TODAY, updated_at: "2026-12-21T15:00:00Z" };
+const pendingToday = { id: "t2", status: "todo", due_date: TODAY, updated_at: "2026-12-20T15:00:00Z" };
 const violation = (name: string) => ({ code: "23505", message: `duplicate key value violates unique constraint "${name}"` });
 
 type Row = Record<string, unknown>;
 
-/** `errors[i]` is the error of the i-th insert; null/undefined means it succeeds. */
-function makeFake({ owned = [] as Row[], tasks = [pendingToday] as Row[], errors = [] as unknown[] } = {}) {
+/** `tasksError` fails the tasks read. `errors[i]` is the error of the i-th insert; null/undefined means it succeeds. */
+function makeFake({ owned = [] as Row[], tasks = [pendingToday] as Row[], errors = [] as unknown[], tasksError = null as unknown } = {}) {
   const inserted: Row[] = [];
   const db = {
     from(table: string) {
@@ -23,7 +25,7 @@ function makeFake({ owned = [] as Row[], tasks = [pendingToday] as Row[], errors
         select() {
           return {
             eq() {
-              const res = { data: table === "tasks" ? tasks : owned, error: null };
+              const res = table === "tasks" ? { data: tasksError ? null : tasks, error: tasksError } : { data: owned, error: null };
               return Object.assign(Promise.resolve(res), { or: async () => res });
             },
           };
@@ -58,6 +60,22 @@ describe("revealForTask", () => {
     expect(cards[0].photo.id).toBe(inserted[0].photo_id);
   });
 
+  it("task card uses assignPhotos' photo for that task", async () => {
+    const pool = getPool() as MuralPhoto[];
+    const { db, inserted } = makeFake({
+      tasks: [{ ...pendingToday, id: "t2" }, { ...pendingToday, id: "t1" }],
+    });
+    await reveal(db);
+    expect(inserted[0].photo_id).toBe(assignPhotos(pool, new Set(), ["t1", "t2"]).get("t1")!.id);
+  });
+
+  it("still inserts the task card when the tasks read fails", async () => {
+    const { db, inserted } = makeFake({ tasksError: { message: "boom" } });
+    expect(await reveal(db)).toHaveLength(1);
+    expect(inserted).toHaveLength(1);
+    expect(console.error).toHaveBeenCalled();
+  });
+
   it("returns nothing when the task already has a card", async () => {
     const { db, inserted } = makeFake({ errors: [violation("mural_cards_task_uidx")] });
     expect(await reveal(db)).toEqual([]);
@@ -74,7 +92,7 @@ describe("revealForTask", () => {
 
   it("uses the Sao Paulo day for completion timestamps", async () => {
     // 02:00 UTC on the 22nd is still the 21st in Brazil.
-    const { db } = makeFake({ tasks: [{ status: "done", due_date: null, updated_at: "2026-12-22T02:00:00Z" }] });
+    const { db } = makeFake({ tasks: [{ id: "t1", status: "done", due_date: null, updated_at: "2026-12-22T02:00:00Z" }] });
     expect(await reveal(db)).toHaveLength(2);
   });
 

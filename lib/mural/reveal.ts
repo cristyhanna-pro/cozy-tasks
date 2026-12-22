@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, MuralCard } from "@/types/database.types";
 import { todayInSaoPaulo } from "@/lib/stock";
+import { assignPhotos } from "./assign";
 import { isDayClosed, pickPhoto, type MuralPhoto } from "./pick";
 import { getPool } from "./pool";
 
@@ -13,12 +14,13 @@ type Owned = { photo_id: string; theme: string };
 async function insertCard(
   db: SupabaseClient<Database>,
   owned: Owned[],
-  card: { user_id: string; task_id: string | null; golden: boolean; revealed_on: string }
+  card: { user_id: string; task_id: string | null; golden: boolean; revealed_on: string },
+  choose: (pool: MuralPhoto[]) => MuralPhoto | null | undefined
 ): Promise<RevealedCard | null> {
   let pool = getPool();
   // Second attempt only when another request took the same photo first.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const photo = pickPhoto(pool, owned);
+    const photo = choose(pool);
     if (!photo) return null;
 
     // Plain insert: the partial unique indexes reject ON CONFLICT.
@@ -58,20 +60,35 @@ export async function revealForTask(
     const { data: owned, error } = await db.from("mural_cards").select("photo_id, theme").eq("user_id", userId);
     if (error || !owned) throw error;
 
-    const card = await insertCard(db, owned, { user_id: userId, task_id: taskId, golden: false, revealed_on: today });
-    if (card) cards.push(card);
-
     // Only rows that can affect the check, so old done tasks don't hit the row limit.
     const { data: tasks, error: tasksError } = await db
       .from("tasks")
-      .select("status, due_date, updated_at")
+      .select("id, status, due_date, updated_at")
       .eq("user_id", userId)
       .or(`status.not.in.(done,cancelled),updated_at.gte.${today}T00:00:00-03:00`);
+
+    // Read before inserting: the photo depends on which other tasks are still open.
+    const open = (tasks ?? []).filter(t => t.status !== "done" && t.status !== "cancelled").map(t => t.id);
+    const candidates = [...new Set([...open, taskId])];
+    const ownedIds = new Set(owned.map(o => o.photo_id));
+    const card = await insertCard(
+      db,
+      owned,
+      { user_id: userId, task_id: taskId, golden: false, revealed_on: today },
+      pool => assignPhotos(pool, ownedIds, candidates).get(taskId)
+    );
+    if (card) cards.push(card);
+    // Thrown only now, so a failed tasks read does not cost the task its card.
     if (tasksError || !tasks) throw tasksError;
 
     // The server runs in UTC; the user's day is Sao Paulo's.
     if (isDayClosed(tasks, today, iso => todayInSaoPaulo(new Date(iso)))) {
-      const golden = await insertCard(db, owned, { user_id: userId, task_id: null, golden: true, revealed_on: today });
+      const golden = await insertCard(
+        db,
+        owned,
+        { user_id: userId, task_id: null, golden: true, revealed_on: today },
+        pool => pickPhoto(pool, owned)
+      );
       if (golden) cards.push(golden);
     }
   } catch (error) {
