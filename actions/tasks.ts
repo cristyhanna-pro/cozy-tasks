@@ -159,6 +159,6 @@ export async function toggleTaskStatus(id: string, done: boolean) {
   return updateTask(id, { status: done ? "done" : "todo" });
 }
 
-export async function completeTask(id: string) {
-  return updateTask(id, { status: "done" });
+export async function completeTask(id: string, today?: string) {
+  return updateTask(id, { status: "done" }, today);
 }

@@ -40,6 +40,8 @@ self.addEventListener('fetch', (event) => {
   // Supabase e APIs externas: nunca cachear (autenticado)
   if (
     url.hostname.includes('supabase.co') ||
+    // Fetch feito pelo SW cai no connect-src da CSP; o navegador carrega a imagem direto (img-src).
+    url.hostname === 'images.unsplash.com' ||
     url.pathname.startsWith('/api/')
   ) return;
 

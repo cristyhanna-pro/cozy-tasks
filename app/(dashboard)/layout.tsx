@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { TopBar } from "@/components/layout/top-bar";
 import { CommandPalette } from "@/components/ui/command-palette";
 import { PageTransition } from "@/components/layout/page-transition";
+import { RevealOverlay } from "@/components/mural/reveal-overlay";
 
 // Second auth check (proxy.ts is the first). Runs inside <Suspense> so it never
 // holds the page: a top-level await here blocked every navigation on a Supabase round trip.
@@ -51,6 +52,8 @@ export default function DashboardLayout({
 
       {/* Global Ctrl+K command palette */}
       <CommandPalette />
+
+      <RevealOverlay />
     </div>
   );
 }

@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { completeTask } from "@/actions/tasks";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Task } from "@/types/database.types";
+import { localToday } from "@/lib/stock";
+import { useRevealStore } from "@/lib/mural/reveal-store";
 
 const POMODORO_SECONDS = 25 * 60;
 
@@ -143,7 +145,11 @@ export function TunnelView({ task, focusItemId }: TunnelViewProps) {
 
   async function handleComplete() {
     setCompleting(true);
-    await completeTask(task.id);
+    const res = await completeTask(task.id, localToday());
+    if ("cards" in res && res.cards?.length) {
+      useRevealStore.getState().push(res.cards);
+      qc.invalidateQueries({ queryKey: ["mural"] });
+    }
     qc.invalidateQueries({ queryKey: ["tasks"] });
     qc.invalidateQueries({ queryKey: ["daily_focus"] });
     router.push("/");

@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { createTask, updateTask, deleteTask } from "@/actions/tasks";
 import type { Task } from "@/types/database.types";
 import type { TaskFormValues } from "@/lib/validations/task";
+import { localToday } from "@/lib/stock";
+import { useRevealStore } from "@/lib/mural/reveal-store";
 
 type TaskUpdateData = Partial<TaskFormValues> & {
   project_id?: string | null;
@@ -42,7 +44,13 @@ export function useUpdateTask() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: TaskUpdateData }) =>
-      updateTask(id, data),
+      updateTask(id, data, localToday()),
+    onSuccess: (res) => {
+      if ("cards" in res && res.cards?.length) {
+        useRevealStore.getState().push(res.cards);
+        qc.invalidateQueries({ queryKey: ["mural"] });
+      }
+    },
     onMutate: async ({ id, data }: { id: string; data: TaskUpdateData }) => {
       await qc.cancelQueries({ queryKey: ["tasks"] });
       const prev = qc.getQueryData<Task[]>(["tasks"]);
