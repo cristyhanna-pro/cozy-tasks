@@ -10,6 +10,8 @@ import type { GoalMonth } from "@/types/database.types";
 
 export type GoalsState = { months: GoalMonth[]; checks: GoalCheck[] };
 
+type Ctx = NonNullable<Awaited<ReturnType<typeof getCalendarContext>>>;
+
 const NO_AUTH = { error: "Não autenticado" };
 const INVALID = { error: "Dados inválidos" };
 const LOAD_FAILED = { error: "Erro ao carregar" };
@@ -28,22 +30,34 @@ function inCheckWindow(day: string): boolean {
   return day >= addDays(today, -2) && day <= addDays(today, 1);
 }
 
+const PAGE = 1000; // PostgREST "Max rows" default
+
+async function loadAllChecks(ctx: Ctx): Promise<GoalCheck[] | null> {
+  const all: GoalCheck[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await ctx.supabase
+      .from("goal_checks")
+      .select("day, goal_index")
+      .eq("user_id", ctx.user.id)
+      .order("day")
+      .order("goal_index")
+      .range(from, from + PAGE - 1);
+    if (error) return null;
+    all.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) return all;
+  }
+}
+
 export async function getGoalsState(): Promise<GoalsState | { error: string }> {
   const ctx = await getCalendarContext();
   if (!ctx) return NO_AUTH;
 
   const [months, checks] = await Promise.all([
     ctx.supabase.from("goal_months").select("*").eq("user_id", ctx.user.id).order("month", { ascending: false }),
-    // shortcut: the API "Max rows" setting (default 1000, ~11 months of checks) still caps this; paginate before then.
-    ctx.supabase
-      .from("goal_checks")
-      .select("day, goal_index")
-      .eq("user_id", ctx.user.id)
-      .order("day", { ascending: false })
-      .range(0, 9999),
+    loadAllChecks(ctx),
   ]);
-  if (months.error || checks.error) return LOAD_FAILED;
-  return { months: months.data ?? [], checks: checks.data ?? [] };
+  if (months.error || !checks) return LOAD_FAILED;
+  return { months: months.data ?? [], checks };
 }
 
 export async function setMonthGoals(today: string, goals: string[]): Promise<{ month: GoalMonth } | { error: string }> {
@@ -53,6 +67,9 @@ export async function setMonthGoals(today: string, goals: string[]): Promise<{ m
   const day = dateSchema.safeParse(today);
   const parsed = goalsSchema.safeParse(goals);
   if (!day.success || !parsed.success) return INVALID;
+  // A wrong client clock must not create another month's row.
+  const spToday = todayInSaoPaulo();
+  if (day.data < addDays(spToday, -1) || day.data > addDays(spToday, 1)) return INVALID;
 
   const { data, error } = await ctx.supabase
     .from("goal_months")
@@ -114,7 +131,7 @@ export async function saveMonthReport(
       .lte("day", addDays(key, 30)),
   ]);
   if (row.error || checks.error) return LOAD_FAILED;
-  if (!row.data || trophyState(row.data, checks.data ?? [], day.data) !== "awaiting_report") return UNAVAILABLE;
+  if (!row.data || trophyState(row.data, checks.data ?? [], todayInSaoPaulo()) !== "awaiting_report") return UNAVAILABLE;
 
   const { data, error } = await ctx.supabase
     .from("goal_months")

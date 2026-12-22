@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { getCalendarContext } = vi.hoisted(() => ({ getCalendarContext: vi.fn() }));
+const { getCalendarContext, todayInSaoPaulo } = vi.hoisted(() => ({
+  getCalendarContext: vi.fn(),
+  todayInSaoPaulo: vi.fn(),
+}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/google/session", () => ({ getCalendarContext }));
-vi.mock("@/lib/stock", () => ({ todayInSaoPaulo: () => "2026-12-22" }));
+vi.mock("@/lib/stock", () => ({ todayInSaoPaulo }));
 
 import { getGoalsState, saveMonthReport, setMonthGoals, toggleGoalCheck } from "./goals";
 import { addDays } from "@/lib/goals/progress";
@@ -36,7 +39,10 @@ const november = Array.from({ length: 30 }, (_, i) => addDays("2026-11-01", i))
   .flatMap((day) => [0, 1, 2].map((goal_index) => ({ day, goal_index })));
 const monthRow = { month: "2026-11-01", report_written_at: null };
 
-beforeEach(() => getCalendarContext.mockReset());
+beforeEach(() => {
+  getCalendarContext.mockReset();
+  todayInSaoPaulo.mockReturnValue("2026-12-22");
+});
 
 describe("toggleGoalCheck", () => {
   it.each(["2026-12-19", "2026-12-24"])("rejects %s without writing", async (day) => {
@@ -83,6 +89,12 @@ describe("setMonthGoals", () => {
     expect(called("insert")).toEqual([[{ user_id: "u1", month: "2026-12-01", goals: ["a", "b", "c"] }]]);
   });
 
+  it.each(["2026-12-20", "2026-12-24"])("rejects the client day %s", async (today) => {
+    const { called } = setup();
+    expect(await setMonthGoals(today, ["a", "b", "c"])).toEqual({ error: "Dados inválidos" });
+    expect(called("insert")).toEqual([]);
+  });
+
   it("reports an existing month", async () => {
     setup({ goal_months: [{ error: { code: "23505", message: "dup" } }] });
     expect(await setMonthGoals("2026-12-22", ["a", "b", "c"])).toEqual({
@@ -106,6 +118,13 @@ describe("saveMonthReport", () => {
     expect(await saveMonthReport("2026-11-01", REPORT, "2026-12-22")).toEqual(unavailable);
   });
 
+  it("rejects a perfect month still running in Sao Paulo, whatever the client says", async () => {
+    todayInSaoPaulo.mockReturnValue("2026-11-30");
+    const { called } = setup({ goal_months: [{ data: monthRow }], goal_checks: [{ data: november }] });
+    expect(await saveMonthReport("2026-11-01", REPORT, "2026-12-22")).toEqual(unavailable);
+    expect(called("update")).toEqual([]);
+  });
+
   it("saves both columns for a perfect ended month", async () => {
     const saved = { ...monthRow, report: REPORT };
     const { called } = setup({
@@ -118,10 +137,17 @@ describe("saveMonthReport", () => {
 });
 
 describe("getGoalsState", () => {
-  it("returns months and up to 10000 checks", async () => {
-    const { called } = setup({ goal_months: [{ data: [monthRow] }], goal_checks: [{ data: november }] });
-    expect(await getGoalsState()).toEqual({ months: [monthRow], checks: november });
-    expect(called("range")).toEqual([[0, 9999]]);
+  it("concatenates check pages until a short one", async () => {
+    const first = Array.from({ length: 1000 }, (_, i) => ({ day: addDays("2025-01-01", i), goal_index: 0 }));
+    const { called } = setup({ goal_months: [{ data: [monthRow] }], goal_checks: [{ data: first }, { data: november }] });
+    expect(await getGoalsState()).toEqual({ months: [monthRow], checks: [...first, ...november] });
+    expect(called("range")).toEqual([[0, 999], [1000, 1999]]);
+  });
+
+  it("propagates an error from a later page", async () => {
+    const first = Array.from({ length: 1000 }, () => ({ day: "2026-11-01", goal_index: 0 }));
+    setup({ goal_checks: [{ data: first }, { error: { message: "boom" } }] });
+    expect(await getGoalsState()).toEqual({ error: "Erro ao carregar" });
   });
 
   it("requires a session", async () => {
