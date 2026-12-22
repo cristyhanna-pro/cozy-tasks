@@ -6,11 +6,11 @@ import { useCreateStockItem, useUpdateStockItem } from "@/hooks/use-stock";
 import { uploadStockPhoto, useStockPhotoUrls } from "@/hooks/use-stock-photos";
 import { localToday, remainingUnits } from "@/lib/stock";
 import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/stock";
-import { actionButton, iconButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
+import { actionButton, iconButton, monoLabel, ErrorText, DEFAULT_STOCK_EMOJI, STOCK_EMOJI_SUGGESTIONS } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
 import type { StockItem } from "@/types/database.types";
 
-type Field = Exclude<keyof StockItemFormValues, "photo_path">;
+type Field = Exclude<keyof StockItemFormValues, "photo_path" | "emoji">;
 
 const FIELDS: { key: Field; label: string; hint?: string; numeric?: boolean; min?: number }[] = [
   { key: "name", label: "Nome" },
@@ -62,6 +62,8 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     min_quantity: item ? String(item.min_quantity) : "2",
   }));
   const [values, setValues] = useState(initial);
+  const initialEmoji = item?.emoji || DEFAULT_STOCK_EMOJI;
+  const [emoji, setEmoji] = useState(initialEmoji);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [resizing, setResizing] = useState(false);
@@ -87,6 +89,11 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
       setInvalid(`Verifique: ${FIELDS.filter((f) => bad.has(f.key)).map((f) => f.label).join(", ")}`);
       return;
     }
+    const pickedEmoji = emoji.trim() || DEFAULT_STOCK_EMOJI;
+    if (pickedEmoji.length > 16) {
+      setInvalid("Verifique: Emoji da barra");
+      return;
+    }
     setInvalid(null);
 
     // Photo first, then the row: if the row fails, a leftover photo is acceptable.
@@ -105,7 +112,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     }
 
     if (!item) {
-      create.mutate({ ...parsed.data, photo_path: photo_path! }, { onSuccess: onClose });
+      create.mutate({ ...parsed.data, emoji: pickedEmoji, photo_path: photo_path! }, { onSuccess: onClose });
       return;
     }
     // Send only what the user changed: an unchanged quantity would record a fake "contagem".
@@ -114,6 +121,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
       FIELDS.filter((f) => String(parsed.data[f.key] ?? "") !== initial[f.key]).map((f) => [f.key, parsed.data[f.key] ?? ""])
     ) as Partial<StockItemFormValues>;
     if (photo_path) changed.photo_path = photo_path;
+    if (pickedEmoji !== initialEmoji) changed.emoji = pickedEmoji;
     if (Object.keys(changed).length === 0) return onClose();
     update.mutate({ id: item.id, data: changed }, { onSuccess: onClose });
   }
@@ -174,6 +182,45 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
               )}
             </div>
           ))}
+          <div>
+            <label htmlFor="stock-emoji" style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
+              Emoji da barra
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              {STOCK_EMOJI_SUGGESTIONS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  onClick={() => setEmoji(e)}
+                  aria-label={`Usar ${e}`}
+                  aria-pressed={emoji === e}
+                  style={{
+                    width: "44px",
+                    height: "44px",
+                    borderRadius: "var(--radius-full)",
+                    border: "none",
+                    fontSize: "20px",
+                    cursor: "pointer",
+                    background: emoji === e ? "var(--blue-baby)" : "var(--surface)",
+                    boxShadow: emoji === e ? "inset 0 0 0 2px var(--blue)" : "var(--shadow-float)",
+                  }}
+                >
+                  {e}
+                </button>
+              ))}
+              <input
+                id="stock-emoji"
+                value={emoji}
+                onChange={(e) => setEmoji(e.target.value)}
+                maxLength={16}
+                aria-describedby="stock-emoji-hint"
+                style={{ ...inputStyle, width: "88px", textAlign: "center", fontSize: "20px" }}
+              />
+            </div>
+            <p id="stock-emoji-hint" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-3)", marginTop: "4px" }}>
+              Toque em um ou digite o seu.
+            </p>
+          </div>
           {invalid && (
             <p role="alert" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--late)" }}>{invalid}</p>
           )}

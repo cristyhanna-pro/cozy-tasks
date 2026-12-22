@@ -138,6 +138,7 @@ export async function createStockItem(values: StockItemFormValues, today: string
       min_quantity: parsed.data.min_quantity,
       last_counted_on: day.data,
       photo_path: parsed.data.photo_path,
+      emoji: parsed.data.emoji ?? null,
     })
     .select()
     .single();
@@ -167,6 +168,7 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
     ...(rest.min_quantity !== undefined && { min_quantity: rest.min_quantity }),
     ...(rest.days_per_unit !== undefined && { days_per_unit: rest.days_per_unit }),
     ...(rest.photo_path !== undefined && { photo_path: rest.photo_path }),
+    ...(rest.emoji !== undefined && { emoji: rest.emoji }),
   };
 
   // The UI sends quantity only when the user changed the displayed estimate, so any given quantity is a real count.

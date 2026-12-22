@@ -52,3 +52,6 @@ export function ErrorText({ error }: { error: Error | null | undefined }) {
 }
 
 export const daysLabel = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
+
+export const DEFAULT_STOCK_EMOJI = "❤️";
+export const STOCK_EMOJI_SUGGESTIONS = ["❤️", "🧴", "🧻", "☕", "🍫", "🧼", "🪥", "💊"];

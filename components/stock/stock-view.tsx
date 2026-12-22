@@ -5,10 +5,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useStock } from "@/hooks/use-stock";
 import { useStockPhotoUrls } from "@/hooks/use-stock-photos";
-import { localToday, stockStatus, daysUntilEmpty } from "@/lib/stock";
+import { localToday, stockStatus, daysUntilEmpty, stockFill } from "@/lib/stock";
 import { StockItemDrawer } from "@/components/stock/stock-item-drawer";
 import { StockItemForm } from "@/components/stock/stock-item-form";
-import { ErrorText, daysLabel } from "@/components/stock/stock-ui";
+import { ErrorText, daysLabel, DEFAULT_STOCK_EMOJI } from "@/components/stock/stock-ui";
 import type { StockItem } from "@/types/database.types";
 
 export function StockView() {
@@ -128,12 +128,40 @@ function durationPill(item: StockItem, today: string): { label: string; bg: stri
   return { label: `dura ${days}`, bg: "var(--blue-baby)", color: "var(--blue-deep)" };
 }
 
+const BAR_COLOR = { ok: "var(--blue)", acabando: "var(--gold)", acabou: "var(--late)" } as const;
+
+/** Level bar with the item's emoji riding the end of the fill. */
+function StockBar({ item, today }: { item: StockItem; today: string }) {
+  const pct = Math.round(stockFill(item, today) * 100);
+  return (
+    <div aria-hidden style={{ position: "relative", marginTop: "24px" }}>
+      <span
+        style={{
+          position: "absolute",
+          bottom: "100%",
+          left: `clamp(10px, ${pct}%, calc(100% - 10px))`,
+          transform: "translateX(-50%)",
+          marginBottom: "2px",
+          fontSize: "18px",
+          lineHeight: 1,
+          transition: "left 0.4s ease",
+        }}
+      >
+        {item.emoji || DEFAULT_STOCK_EMOJI}
+      </span>
+      <div style={{ height: "10px", borderRadius: "99px", background: "var(--divider)", overflow: "hidden" }}>
+        <div style={{ width: `${pct}%`, height: "100%", borderRadius: "99px", background: BAR_COLOR[stockStatus(item, today)], transition: "width 0.4s ease" }} />
+      </div>
+    </div>
+  );
+}
+
 function StockCard({ item, today, photoUrl, onOpen }: { item: StockItem; today: string; photoUrl: string | null; onOpen: () => void }) {
   const pill = durationPill(item, today);
   return (
     <button
       onClick={onOpen}
-      aria-label={`Detalhes de ${item.name}`}
+      aria-label={`Detalhes de ${item.name}, ${Math.round(stockFill(item, today) * 100)}% restante`}
       className="card-float w-full overflow-hidden text-left"
       style={{ cursor: "pointer", padding: 0, display: "block" }}
     >
@@ -153,8 +181,9 @@ function StockCard({ item, today, photoUrl, onOpen }: { item: StockItem; today: 
         <p className="truncate" style={{ fontFamily: "var(--font-body)", fontWeight: 700, fontSize: "12px", color: "var(--ink)" }}>
           {item.name}
         </p>
+        <StockBar item={item} today={today} />
         <span
-          className="inline-block mt-1"
+          className="inline-block mt-2"
           style={{ fontFamily: "var(--font-body)", fontSize: "10px", padding: "2px 8px", borderRadius: "99px", background: pill.bg, color: pill.color }}
         >
           {pill.label}

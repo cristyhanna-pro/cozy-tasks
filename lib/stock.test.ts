@@ -55,4 +55,12 @@ describe("stock math", () => {
     expect(s.pushBody(["Café"])).toBe("Café");
     expect(s.pushBody(["A", "B", "C", "D", "E"])).toBe("A, B, C +2");
   });
+
+  it("stockFill drains from 1 to 0 over quantity × days_per_unit", () => {
+    expect(s.stockFill(base, "2026-12-01")).toBe(1);
+    expect(s.stockFill(base, "2026-12-11")).toBeCloseTo(11 / 21);
+    expect(s.stockFill(base, "2026-12-22")).toBe(0);
+    expect(s.stockFill(base, "2027-03-01")).toBe(0);
+    expect(s.stockFill({ ...base, quantity: 0 }, "2026-12-01")).toBe(0);
+  });
 });

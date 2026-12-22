@@ -26,6 +26,12 @@ export function daysUntilEmpty(item: StockCalcInput, today: string): number {
   return Math.max(0, daysBetween(today, predictedEmptyDate(item)));
 }
 
+/** Share of the last count still left, 0..1, draining day by day (drives the level bar). */
+export function stockFill(item: StockCalcInput, today: string): number {
+  const total = item.quantity * item.days_per_unit;
+  return total > 0 ? Math.min(1, daysUntilEmpty(item, today) / total) : 0;
+}
+
 export function stockStatus(item: StockCalcInput, today: string): StockStatus {
   const r = remainingUnits(item, today);
   if (r === 0) return "acabou";
