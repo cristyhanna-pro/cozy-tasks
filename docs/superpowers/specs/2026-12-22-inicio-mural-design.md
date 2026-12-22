@@ -209,7 +209,11 @@ De cima para baixo:
 
 **Cadastro:**
 - Um cartão tracejado "📷 Novo produto · comece pela foto" abre o formulário.
-- O **primeiro passo é a foto**, por um `<input type="file" accept="image/*">`. No celular, ele oferece câmera ou galeria.
+- O **primeiro passo é a foto** (decisão dela). O formulário abre com uma **caixa de foto vazia** e dois botões:
+  - **"📷 Tirar foto":** `<input type="file" accept="image/*" capture="environment">`, que abre a câmera direto.
+  - **"🖼️ Galeria":** `<input type="file" accept="image/*">`, sem `capture`.
+- Escolhida a foto, ela aparece na caixa, com a opção de trocar.
+- As fotos são sempre dela. O app nunca preenche com foto de banco de imagens: as fotos do Unsplash no mockup eram só ilustração.
 - **Sem foto, o botão Salvar fica desabilitado.** O servidor também recusa um item novo sem `photo_path`.
 
 **Antes de enviar:**
