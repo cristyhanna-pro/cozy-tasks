@@ -66,16 +66,11 @@ type MasonryProps = {
 
 export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion, onToggle, onCapture }: MasonryProps) {
   const [viewing, setViewing] = useState<FeedPhoto | null>(null);
-  // Lives here, not in the tile: the tile moves columns (remounts) as the feed changes.
+  // Add-tile state: kept here so the tile stays a plain view of it.
   const [tile, setTile] = useState<TileState>(CLOSED_TILE);
   const inputRef = useRef<HTMLInputElement>(null);
   const columns: Task[][] = [[], []];
-  const heights = [0, 0];
-  feed.forEach((t, i) => {
-    columns[i % 2].push(t);
-    heights[i % 2] += pinHeight(t.id, t.title);
-  });
-  const tileColumn = heights[1] < heights[0] ? 1 : 0;
+  feed.forEach((t, i) => columns[i % 2].push(t));
 
   const pin = (task: Task) => {
     const photo = photos[task.id];
@@ -165,7 +160,8 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
         {columns.map((col, c) => (
           <div key={c} className="min-w-0 flex-1">
             {col.map(pin)}
-            {c === tileColumn && <AddTile tile={tile} setTile={setTile} inputRef={inputRef} onCapture={onCapture} />}
+            {/* Always last in the right column: a fixed parent, so adding a task never remounts it (focus stays). */}
+            {c === 1 && <AddTile key="add-tile" tile={tile} setTile={setTile} inputRef={inputRef} onCapture={onCapture} />}
           </div>
         ))}
       </div>
