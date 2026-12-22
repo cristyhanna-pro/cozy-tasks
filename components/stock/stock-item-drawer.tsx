@@ -16,6 +16,7 @@ import { uploadStockPhoto } from "@/hooks/use-stock-photos";
 import { localToday, remainingUnits, stockStatus, type StockStatus } from "@/lib/stock";
 import { actionButton, iconButton, monoLabel, numberInput, ErrorText, daysLabel } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
+import { StockLevelSlider } from "@/components/stock/stock-bar";
 import type { StockItem, StockEvent } from "@/types/database.types";
 
 const EVENT_LABEL: Record<StockEvent["type"], (n: number) => string> = {
@@ -237,8 +238,15 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
 
           <div>
             <label htmlFor="stock-count" style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
-              Quantidade atual
+              Quantidade atual{item.quantity > 0 && ` · arraste os pauzinhos`}
             </label>
+            <StockLevelSlider
+              item={item}
+              today={today}
+              value={changed && qtyN <= item.quantity ? qtyN : null}
+              onChange={(n) => setQty(String(n))}
+              disabled={count.isPending}
+            />
             <div className="flex items-center gap-2">
               <input
                 id="stock-count"
