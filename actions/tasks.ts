@@ -93,7 +93,7 @@ export async function updateTask(id: string, data: unknown, today?: string) {
       ...(parsed.data.due_date !== undefined && { due_date: parsed.data.due_date ?? null }),
       ...(parsed.data.category !== undefined && { category: parsed.data.category }),
       ...("project_id" in extra && { project_id: (extra.project_id as string | null) ?? null }),
-      ...("recurrence" in extra && { recurrence: (extra.recurrence as "daily" | "weekly" | "monthly" | "custom" | null) ?? null }),
+      ...("recurrence" in extra && { recurrence: (extra.recurrence as Task["recurrence"]) ?? null }),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
