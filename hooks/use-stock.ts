@@ -60,6 +60,7 @@ function useStockMutation<V, R extends object>(fn: (vars: V) => Promise<R | { er
         qc.invalidateQueries({ queryKey: ["stock"] }),
         qc.invalidateQueries({ queryKey: ["stock-events"] }),
         qc.invalidateQueries({ queryKey: ["tasks"] }),
+        qc.invalidateQueries({ queryKey: ["mural"] }), // restock can reveal a card
       ]),
   });
 }

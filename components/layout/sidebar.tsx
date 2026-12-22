@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, CheckSquare, CalendarDays, Package, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarDays, Package, Settings, LogOut, Images } from "lucide-react";
 import { signOut } from "@/actions/auth";
 import { useUser } from "@/hooks/use-user";
 import { clsx } from "clsx";
@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { href: "/tasks",     label: "Tarefas",    icon: CheckSquare },
   { href: "/calendar",  label: "Calendário", icon: CalendarDays },
   { href: "/estoque",   label: "Estoque",    icon: Package },
+  { href: "/mural",     label: "Mural",      icon: Images },
   { href: "/settings",  label: "Config",     icon: Settings },
 ];
 

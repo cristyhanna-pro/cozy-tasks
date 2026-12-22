@@ -2,12 +2,15 @@
 
 import { useUser } from "@/hooks/use-user";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { Settings } from "lucide-react";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Início",
   "/tasks": "Tarefas",
   "/calendar": "Calendário",
   "/estoque": "Estoque",
+  "/mural": "Mural",
   "/settings": "Configurações",
 };
 
@@ -41,35 +44,47 @@ export function TopBar() {
         {title}
       </h1>
 
-      {user && (
-        <div
-          className="w-8 h-8 overflow-hidden shrink-0"
-          style={{ borderRadius: "var(--radius-full)" }}
-          aria-label={user.user_metadata?.full_name ?? user.email ?? "Usuário"}
+      <div className="flex items-center gap-1">
+        <Link
+          href="/settings"
+          aria-label="Configurações"
+          aria-current={pathname === "/settings" ? "page" : undefined}
+          className="flex w-11 h-11 items-center justify-center"
+          style={{ color: pathname === "/settings" ? "var(--accent)" : "var(--ink-3)" }}
         >
-          {user.user_metadata?.avatar_url ? (
-            <img
-              src={user.user_metadata.avatar_url}
-              alt=""
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div
-              className="w-full h-full flex items-center justify-center"
-              style={{ background: "var(--accent-bg)" }}
-            >
-              <span style={{
-                fontFamily: "var(--font-body)",
-                fontSize: "12px",
-                color: "var(--accent)",
-                fontWeight: 600,
-              }}>
-                {(user.email ?? "U")[0].toUpperCase()}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+          <Settings size={18} strokeWidth={1.5} aria-hidden />
+        </Link>
+
+        {user && (
+          <div
+            className="w-8 h-8 overflow-hidden shrink-0"
+            style={{ borderRadius: "var(--radius-full)" }}
+            aria-label={user.user_metadata?.full_name ?? user.email ?? "Usuário"}
+          >
+            {user.user_metadata?.avatar_url ? (
+              <img
+                src={user.user_metadata.avatar_url}
+                alt=""
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div
+                className="w-full h-full flex items-center justify-center"
+                style={{ background: "var(--accent-bg)" }}
+              >
+                <span style={{
+                  fontFamily: "var(--font-body)",
+                  fontSize: "12px",
+                  color: "var(--accent)",
+                  fontWeight: 600,
+                }}>
+                  {(user.email ?? "U")[0].toUpperCase()}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </header>
   );
 }
