@@ -14,10 +14,14 @@ const QUESTIONS = [
   { key: "livre", label: "Escreva livre" },
 ] as const;
 
+const EMPTY = { dificil: "", mudou: "", orgulho: "", livre: "" };
+// Unsent answers by goal_months id: closing (Escape, back, "Fechar") must not lose them.
+const drafts = new Map<string, typeof EMPTY>();
+
 /** Mount to open; `onClose` should unmount it. */
 export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [report, setReport] = useState({ dificil: "", mudou: "", orgulho: "", livre: "" });
+  const [report, setReport] = useState(() => drafts.get(month.id) ?? EMPTY);
   const save = useSaveMonthReport();
   const osReduced = useReducedMotion();
 
@@ -31,7 +35,7 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
   }, []);
 
   return (
-    // No close on backdrop tap: it would throw away the typed answers.
+    // No close on backdrop tap: too easy to hit while typing.
     <dialog
       ref={dialogRef}
       aria-labelledby="report-title"
@@ -60,7 +64,7 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
           className="mt-3 space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate({ month: month.month, report });
+            save.mutate({ month: month.month, report }, { onSuccess: () => drafts.delete(month.id) });
           }}
         >
           {QUESTIONS.map(({ key, label }) => (
@@ -68,7 +72,11 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
               {label}
               <textarea
                 value={report[key]}
-                onChange={(e) => setReport({ ...report, [key]: e.target.value })}
+                onChange={(e) => {
+                  const next = { ...report, [key]: e.target.value };
+                  drafts.set(month.id, next);
+                  setReport(next);
+                }}
                 required={key !== "livre"}
                 maxLength={key === "livre" ? 4000 : 2000}
                 rows={3}

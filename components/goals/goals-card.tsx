@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MonthGoalsForm } from "@/components/goals/month-goals-form";
 import { ReportDialog } from "@/components/goals/report-dialog";
@@ -29,10 +29,31 @@ const DOTS: Record<DayState, { label: string; mark: string; style: React.CSSProp
 const WEEK = ["S", "T", "Q", "Q", "S", "S", "D"];
 
 export function GoalsCard() {
-  const { data, error } = useGoals();
+  const { data, error, refetch } = useGoals();
   const toggle = useToggleGoalCheck();
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [reportMonth, setReportMonth] = useState<GoalMonth | null>(null);
+  const [today, setToday] = useState(localToday);
+  const loadedDay = useRef(today);
+
+  // The PWA stays open (or suspended) across midnight.
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === "visible") setToday(localToday());
+    };
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loadedDay.current === today) return;
+    loadedDay.current = today;
+    refetch();
+  }, [today, refetch]);
 
   if (!data) {
     return error ? (
@@ -41,13 +62,15 @@ export function GoalsCard() {
   }
 
   const { months, checks } = data; // months come newest first
-  const today = localToday();
   const monthOf = (day: string) => months.find((m) => m.month === monthKey(day));
   const nameOf = (month: string) => MONTH_NAMES_PT[Number(month.slice(5, 7)) - 1];
   const checksOn = (day: string) => checks.filter((c) => c.day === day);
   const current = monthOf(today);
   const awaiting = months.find((m) => trophyState(m, checks, today) === "awaiting_report");
   const medals = medalWeeks(checks).length;
+  const pending = windowPending(checks, today);
+  // An open day stays after reaching 3/3, so a mis-tap can be undone.
+  const windowDays = [addDays(today, -1), addDays(today, -2)].filter((d) => pending.includes(d) || d === openDay);
 
   const goalRows = (day: string, goals: string[]) => (
     <ul>
@@ -59,6 +82,8 @@ export function GoalsCard() {
               type="button"
               aria-pressed={done}
               onClick={() => {
+                // Tapped before the timer noticed midnight: show the new day instead of marking the old one.
+                if (localToday() !== today) return setToday(localToday());
                 if (!done) navigator.vibrate?.(15);
                 toggle.mutate({ day, goalIndex: i, done: !done });
               }}
@@ -109,7 +134,7 @@ export function GoalsCard() {
       )}
 
       {/* A check needs that day's month row (RLS), and each day uses its own month's goals. */}
-      {windowPending(checks, today).map((day) => {
+      {windowDays.map((day) => {
         const month = monthOf(day);
         if (!month) return null;
         return (
@@ -133,32 +158,30 @@ export function GoalsCard() {
       )}
 
       {current && (
-        <>
-          <ul aria-label="Semana" className="flex justify-between">
-            {weekDots(checks, today).map(({ date, state }, i) => (
-              <li key={date} className="font-ui flex flex-col items-center gap-1 text-xs">
-                <span aria-hidden>{WEEK[i]}</span>
-                <span
-                  aria-hidden
-                  className="flex h-6 w-6 items-center justify-center rounded-full"
-                  style={DOTS[state].style}
-                >
-                  {DOTS[state].mark}
-                </span>
-                <span className="sr-only">
-                  {date.slice(8)}/{date.slice(5, 7)}: {DOTS[state].label}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="font-ui flex items-center justify-between text-sm">
-            <span>🏅 {medals} medalhas</span>
-            <Link href="/conquistas" className="flex min-h-11 items-center underline">
-              Ver conquistas
-            </Link>
-          </div>
-        </>
+        <ul aria-label="Semana" className="flex justify-between">
+          {weekDots(checks, today).map(({ date, state }, i) => (
+            <li key={date} className="font-ui flex flex-col items-center gap-1 text-xs">
+              <span aria-hidden>{WEEK[i]}</span>
+              <span
+                aria-hidden
+                className="flex h-6 w-6 items-center justify-center rounded-full"
+                style={DOTS[state].style}
+              >
+                {DOTS[state].mark}
+              </span>
+              <span className="sr-only">
+                {date.slice(8)}/{date.slice(5, 7)}: {DOTS[state].label}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
+      <div className="font-ui flex items-center justify-between text-sm">
+        {current && <span>🏅 {medals} {medals === 1 ? "medalha" : "medalhas"}</span>}
+        <Link href="/conquistas" className="flex min-h-11 items-center underline">
+          Ver conquistas
+        </Link>
+      </div>
 
       {/* Outside the strip: saving removes the strip, and the trophy must stay on screen. */}
       {reportMonth && <ReportDialog month={reportMonth} onClose={() => setReportMonth(null)} />}
