@@ -37,6 +37,7 @@ export function useCreateTask() {
       qc.invalidateQueries({ queryKey: ["tasks"] });
       qc.invalidateQueries({ queryKey: ["kanban-tasks"] });
     },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["mural", "feed"] }),
   });
 }
 
@@ -63,7 +64,10 @@ export function useUpdateTask() {
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(["tasks"], ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["mural", "feed"] });
+    },
   });
 }
 
@@ -82,6 +86,9 @@ export function useDeleteTask() {
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(["tasks"], ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["mural", "feed"] });
+    },
   });
 }
