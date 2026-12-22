@@ -24,7 +24,7 @@ export function AchievementsView() {
 
   return (
     <div className="max-w-3xl mx-auto w-full px-6 pt-8 pb-6 animate-fade-up motion-reduce:animate-none">
-      <div className="pb-5" style={{ borderBottom: "1px solid var(--border)" }}>
+      <div className="pb-5">
         <h1 style={{
           fontFamily: "var(--font-display)",
           fontWeight: 800,
@@ -32,18 +32,18 @@ export function AchievementsView() {
           textTransform: "uppercase",
           letterSpacing: "0.06em",
           lineHeight: 0.9,
-          color: "var(--ink)",
+          color: "var(--blue-deep)",
         }}>
           Minhas conquistas
         </h1>
       </div>
 
       {isLoading && (
-        <div role="status" aria-label="Carregando" className="mt-5 h-40 animate-shimmer motion-reduce:animate-none" style={{ borderRadius: "14px" }} />
+        <div role="status" aria-label="Carregando" className="mt-5 h-40 animate-shimmer motion-reduce:animate-none" style={{ borderRadius: "var(--radius-card)" }} />
       )}
 
       {error && (
-        <p role="alert" className="font-ui pt-10 text-center text-sm" style={{ color: "#9B3A3A" }}>
+        <p role="alert" className="font-ui pt-10 text-center text-sm" style={{ color: "var(--late)" }}>
           {error.message}
         </p>
       )}
@@ -52,7 +52,7 @@ export function AchievementsView() {
         <>
           {years.map((shelfYear) => (
             <section key={shelfYear} className="pt-5">
-              <h2 className="font-ui text-base font-semibold" style={{ color: "var(--ink)" }}>{shelfYear}</h2>
+              <h2 className="font-ui text-base font-semibold" style={{ color: "var(--blue-deep)" }}>{shelfYear}</h2>
               <ul aria-label={`Troféus de ${shelfYear}`} className="grid grid-cols-3 gap-3 pt-3 sm:grid-cols-4">
                 {TROPHIES.map(({ month, name, color }) => {
                   const key = `${shelfYear}-${String(month).padStart(2, "0")}-01`;
@@ -60,12 +60,12 @@ export function AchievementsView() {
                   const state = row ? trophyState(row, data.checks, today) : "none";
                   const monthName = MONTH_NAMES_PT[month - 1];
                   const label = `Troféu ${name}, ${monthName.toLowerCase()} de ${shelfYear}`;
-                  const slot = "font-ui flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-[14px] p-2 text-center text-xs";
+                  const slot = "font-ui flex h-full min-h-24 w-full flex-col items-center justify-center gap-1 rounded-[var(--radius-card)] p-2 text-center text-xs";
 
                   return (
                     <li key={month}>
                       {state === "none" ? (
-                        <div className={slot} style={{ border: "1px dashed var(--border)", color: "var(--ink-3)" }}>
+                        <div className={slot} style={{ border: "2px dashed var(--divider)", color: "var(--ink-3)" }}>
                           <span aria-hidden>{monthName}</span>
                           <span className="sr-only">{label}, vazio</span>
                         </div>
@@ -74,8 +74,8 @@ export function AchievementsView() {
                           type="button"
                           onClick={() => setSelected(row!)}
                           aria-label={`${label}, ${state === "won" ? "ganho" : "aguardando relatório"}`}
-                          className={slot}
-                          style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--ink)" }}
+                          className={`card-float ${slot}`}
+                          style={{ color: "var(--ink)" }}
                         >
                           {state === "won" ? (
                             <>
@@ -105,7 +105,7 @@ export function AchievementsView() {
               Cumpra as 3 metas 7 dias seguidos para ganhar sua primeira medalha.
             </p>
           ) : (
-            <ul aria-label="Medalhas por mês" className="font-ui space-y-2 pt-5 text-sm" style={{ color: "var(--ink)" }}>
+            <ul aria-label="Medalhas por mês" className="card-float font-ui mt-5 space-y-2 p-4 text-sm" style={{ color: "var(--ink)" }}>
               {[...medals].map(([key, n]) => (
                 <li key={key}>
                   {MONTH_NAMES_PT[Number(key.slice(5)) - 1]}

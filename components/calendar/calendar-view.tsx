@@ -11,18 +11,12 @@ import {
 import { ptBR } from "date-fns/locale";
 import { useTasks, useUpdateTask } from "@/hooks/use-tasks";
 import { TaskForm } from "@/components/tasks/task-form";
+import { PRIORITY_DOT } from "@/lib/validations/task";
 import type { Task } from "@/types/database.types";
 
 type ViewMode = "month" | "week";
 
 const WEEKDAYS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
-
-const PRIO_DOT: Record<string, string> = {
-  urgent: "#C94040",
-  high:   "#E07B3A",
-  medium: "#E6B84E",
-  low:    "#2B5C85",
-};
 
 const PRIO_LABEL: Record<string, string> = {
   urgent: "Urgente",
@@ -48,7 +42,7 @@ function ConsistencyRing({ rate, size = 26 }: { rate: number; size?: number }) {
       aria-hidden
     >
       {/* Track */}
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(104,120,134,0.18)" strokeWidth="1.5" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--divider)" strokeWidth="1.5" />
       {/* Fill */}
       {rate > 0 && (
         <circle
@@ -56,7 +50,7 @@ function ConsistencyRing({ rate, size = 26 }: { rate: number; size?: number }) {
           cy={cy}
           r={r}
           fill="none"
-          stroke={rate >= 70 ? "var(--aura-gold)" : "rgba(104,120,134,0.6)"}
+          stroke={rate >= 70 ? "var(--gold)" : "var(--blue)"}
           strokeWidth="1.5"
           strokeDasharray={`${dash} ${circumference}`}
           strokeLinecap="butt"
@@ -145,7 +139,7 @@ export function CalendarView() {
               <div className="flex items-center gap-3">
                 <button onClick={prev} aria-label="Anterior"
                   className="transition-opacity hover:opacity-70"
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink)" }}>
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--blue-deep)" }}>
                   <ChevronLeft size={20} />
                 </button>
 
@@ -155,22 +149,22 @@ export function CalendarView() {
                   fontSize: "clamp(1.6rem, 4vw, 2.8rem)",
                   letterSpacing: "0.06em",
                   lineHeight: 0.9,
-                  color: "var(--ink)",
-                  textTransform: "capitalize",
+                  color: "var(--blue-deep)",
+                  textTransform: "uppercase",
                 }}>
                   {headerLabel}
                 </h1>
 
                 <button onClick={next} aria-label="Próximo"
                   className="transition-opacity hover:opacity-70"
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ink)" }}>
+                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--blue-deep)" }}>
                   <ChevronRight size={20} />
                 </button>
               </div>
 
               {/* Toggle Mês/Semana + Nova Tarefa */}
               <div className="flex items-center gap-3">
-                <div style={{ display: "flex", border: "1px solid var(--border)", borderRadius: "8px", overflow: "hidden" }}>
+                <div className="card-float" style={{ display: "flex", borderRadius: "var(--radius-full)", overflow: "hidden" }}>
                   {(["month", "week"] as ViewMode[]).map(m => (
                     <button key={m} onClick={() => setViewMode(m)}
                       style={{
@@ -179,7 +173,7 @@ export function CalendarView() {
                         letterSpacing: "0.14em",
                         textTransform: "uppercase",
                         color: viewMode === m ? "white" : "var(--ink-3)",
-                        background: viewMode === m ? "var(--bg-olive)" : "transparent",
+                        background: viewMode === m ? "var(--blue)" : "transparent",
                         border: "none",
                         cursor: "pointer",
                         padding: "5px 10px",
@@ -192,40 +186,20 @@ export function CalendarView() {
 
                 <button
                   onClick={() => { setSelectedTask(null); setIsFormOpen(true); }}
-                  className="hidden md:flex items-center gap-1.5 transition-opacity hover:opacity-80"
+                  className="card-float hidden md:flex items-center gap-1.5 transition-opacity hover:opacity-80"
                   style={{
                     fontFamily: "var(--font-mono)",
                     fontSize: "10px",
                     letterSpacing: "0.14em",
                     textTransform: "uppercase",
-                    color: "var(--ink)",
-                    background: "none",
-                    border: "1px solid var(--border-strong)",
-                    borderRadius: "8px",
+                    color: "var(--blue-deep)",
+                    borderRadius: "var(--radius-full)",
                     padding: "6px 12px",
                     cursor: "pointer",
                   }}>
                   <Plus size={11} /> Nova
                 </button>
               </div>
-            </div>
-
-            {/* Dias da semana */}
-            <div
-              className="grid grid-cols-7"
-              style={{ borderTop: "1px solid var(--border)" }}
-            >
-              {WEEKDAYS.map(day => (
-                <div key={day} className="py-2 text-center" style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "9px",
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--ink-3)",
-                }}>
-                  {day}
-                </div>
-              ))}
             </div>
         </div>
 
@@ -236,14 +210,8 @@ export function CalendarView() {
           const weekDays = eachDayOfInterval({ start: stripStart, end: addDays(stripStart, 6) });
 
           return (
-            <div
-              style={{
-                background: "var(--surface)",
-                borderTop: "1px solid var(--border)",
-                borderBottom: "1px solid var(--border)",
-              }}
-            >
-              <div className="max-w-2xl mx-auto">
+            <div className="max-w-2xl mx-auto w-full px-6">
+              <div className="card-float overflow-hidden">
                 <div className="grid grid-cols-7">
                   {weekDays.map((day) => {
                     const isT = isToday(day);
@@ -262,13 +230,12 @@ export function CalendarView() {
                         }}
                         className="flex flex-col items-center pt-3 pb-3 transition-colors"
                         style={{
-                          background: isSelected ? "rgba(58,84,34,0.06)" : "transparent",
+                          background: isSelected ? "var(--blue-baby)" : "transparent",
                           borderTop: "none",
                           borderLeft: "none",
                           borderRight: "none",
-                          borderBottom: isSelected ? "2px solid var(--accent)" : "2px solid transparent",
+                          borderBottom: isSelected ? "2px solid var(--blue)" : "2px solid transparent",
                           cursor: "pointer",
-                          outline: "none",
                         }}
                       >
                         <span style={{
@@ -276,7 +243,7 @@ export function CalendarView() {
                           fontSize: "8px",
                           letterSpacing: "0.1em",
                           textTransform: "uppercase",
-                          color: isT ? "var(--accent)" : "var(--ink-3)",
+                          color: isT ? "var(--blue)" : "var(--ink-3)",
                           marginBottom: "5px",
                           display: "block",
                         }}>
@@ -291,9 +258,9 @@ export function CalendarView() {
                           color: isT
                             ? "white"
                             : isSelected
-                            ? "var(--accent)"
+                            ? "var(--blue-deep)"
                             : "var(--ink-2)",
-                          background: isT ? "var(--bg-olive)" : "transparent",
+                          background: isT ? "var(--blue)" : "transparent",
                           borderRadius: isT ? "50%" : "0",
                           width: isT ? "32px" : "auto",
                           height: isT ? "32px" : "auto",
@@ -309,7 +276,7 @@ export function CalendarView() {
                               width: "4px",
                               height: "4px",
                               borderRadius: "50%",
-                              background: allDone ? "var(--accent)" : "var(--ink-3)",
+                              background: allDone ? "var(--gold)" : "var(--ink-3)",
                               display: "block",
                             }} />
                           )}
@@ -325,10 +292,21 @@ export function CalendarView() {
 
         {/* ── GRADE ─────────────────────────────────────────────────────────── */}
         <div className="max-w-2xl mx-auto w-full px-6 py-4 space-y-4 animate-appear delay-1">
-          <div
-            className="grid grid-cols-7"
-            style={{ border: "1px solid var(--hairline-paper)" }}
-          >
+          <div className="card-float p-2">
+          <div className="grid grid-cols-7">
+            {WEEKDAYS.map(day => (
+              <div key={day} className="py-2 text-center" style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "9px",
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: "var(--ink-3)",
+              }}>
+                {day}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7">
             {calendarDays.map((day, i) => {
               const key            = format(day, "yyyy-MM-dd");
               const dayTasks       = tasksByDate.get(key) ?? [];
@@ -362,16 +340,10 @@ export function CalendarView() {
                   className="relative flex flex-col items-center pt-2 pb-1.5 cursor-pointer transition-colors"
                   style={{
                     minHeight: viewMode === "week" ? "96px" : "72px",
-                    borderRight: "1px solid var(--border)",
-                    borderBottom: "1px solid var(--border)",
-                    background: isDragOver
-                      ? "rgba(58,84,34,0.08)"
-                      : isSelected
-                      ? "rgba(58,84,34,0.05)"
-                      : !isCurrentMonth
-                      ? "rgba(26,26,26,0.03)"
-                      : "transparent",
-                    outline: isDragOver ? "1px solid var(--accent)" : "none",
+                    borderRadius: "10px",
+                    background: isDragOver || isSelected ? "var(--blue-baby)" : "transparent",
+                    opacity: isCurrentMonth ? 1 : 0.55,
+                    outline: isDragOver ? "1px solid var(--blue)" : "none",
                     outlineOffset: "-1px",
                   }}
                 >
@@ -414,7 +386,7 @@ export function CalendarView() {
                           : !isCurrentMonth
                           ? "var(--ink-3)"
                           : "var(--ink)",
-                        background: isT ? "var(--bg-olive)" : "transparent",
+                        background: isT ? "var(--blue)" : "transparent",
                         borderRadius: isT ? "50%" : "0",
                       }}
                     >
@@ -437,9 +409,10 @@ export function CalendarView() {
                           onDragEnd={() => setDraggingId(null)}
                           title={t.title}
                           style={{
-                            width: "4px",
-                            height: "4px",
-                            background: PRIO_DOT[t.priority] ?? "var(--ink-3)",
+                            width: "5px",
+                            height: "5px",
+                            borderRadius: "50%",
+                            background: PRIORITY_DOT[t.priority] ?? "var(--ink-3)",
                             opacity: draggingId === t.id ? 0.3 : 1,
                             display: "inline-block",
                             cursor: "grab",
@@ -462,14 +435,16 @@ export function CalendarView() {
               );
             })}
           </div>
+          </div>
 
           {/* Legenda */}
           <div className="flex items-center gap-4 flex-wrap">
-            {Object.entries(PRIO_DOT).map(([p, color]) => (
+            {Object.entries(PRIORITY_DOT).map(([p, color]) => (
               <div key={p} className="flex items-center gap-1.5">
                 <span style={{
                   width: "5px",
                   height: "5px",
+                  borderRadius: "50%",
                   background: color,
                   display: "inline-block",
                 }} />
@@ -486,7 +461,7 @@ export function CalendarView() {
             ))}
             <div className="flex items-center gap-1.5">
               <svg width="12" height="12" viewBox="0 0 12 12">
-                <circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--aura-gold)" strokeWidth="1.5" strokeDasharray="4 4" />
+                <circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--gold)" strokeWidth="1.5" strokeDasharray="4 4" />
               </svg>
               <span style={{
                 fontFamily: "var(--font-mono)",
@@ -510,10 +485,7 @@ export function CalendarView() {
                 transition={{ duration: 0.2 }}
                 className="space-y-3"
               >
-                <div
-                  className="flex items-center justify-between px-4 py-4"
-                  style={{ border: "1px solid var(--hairline-paper)", background: "var(--surface-2)" }}
-                >
+                <div className="flex items-center justify-between gap-3 pt-2">
                   <div>
                     <p style={{
                       fontFamily: "var(--font-mono)",
@@ -527,27 +499,27 @@ export function CalendarView() {
                     </p>
                     <p style={{
                       fontFamily: "var(--font-display)",
-                      fontWeight: 300,
+                      fontWeight: 800,
                       fontSize: "1.3rem",
                       letterSpacing: "0.04em",
-                      color: "var(--ink)",
+                      textTransform: "uppercase",
+                      color: "var(--blue-deep)",
                     }}>
                       {format(selectedDate, "EEEE, dd 'de' MMMM", { locale: ptBR })}
                     </p>
                   </div>
                   <button
                     onClick={() => { setSelectedTask(null); setIsFormOpen(true); }}
-                    className="flex items-center gap-1.5 transition-opacity hover:opacity-70"
+                    className="card-float flex shrink-0 items-center gap-1.5 transition-opacity hover:opacity-70"
                     style={{
                       fontFamily: "var(--font-mono)",
                       fontSize: "9px",
                       letterSpacing: "0.14em",
                       textTransform: "uppercase",
-                      color: "var(--ink)",
-                      background: "none",
-                      border: "1px solid var(--hairline-paper)",
+                      color: "var(--blue-deep)",
+                      borderRadius: "var(--radius-full)",
                       cursor: "pointer",
-                      padding: "6px 10px",
+                      padding: "6px 12px",
                     }}
                   >
                     <Plus size={11} /> Tarefa
@@ -564,22 +536,16 @@ export function CalendarView() {
                     Nenhuma tarefa para este dia.
                   </p>
                 ) : (
-                  <div>
+                  <div className="space-y-2">
                     {selectedDateTasks.map(task => (
-                      <div
+                      <button
                         key={task.id}
+                        type="button"
                         onClick={() => { setSelectedTask(task); setIsFormOpen(true); }}
-                        className="flex items-center gap-3 py-2.5 cursor-pointer transition-opacity hover:opacity-70"
-                        style={{ borderBottom: "1px solid var(--hairline-paper)" }}
+                        className="card-float flex w-full items-center gap-3 py-3 pl-4 pr-3 text-left cursor-pointer transition-opacity hover:opacity-70"
+                        style={{ boxShadow: `inset 4px 0 0 ${PRIORITY_DOT[task.priority]}, var(--shadow-float)` }}
                       >
-                        <span style={{
-                          width: "5px",
-                          height: "5px",
-                          background: PRIO_DOT[task.priority] ?? "var(--ink-3)",
-                          display: "inline-block",
-                          flexShrink: 0,
-                        }} />
-                        <span style={{
+                        <span className="min-w-0 break-words" style={{
                           flex: 1,
                           fontFamily: "var(--font-body)",
                           fontSize: "13px",
@@ -597,7 +563,7 @@ export function CalendarView() {
                         }}>
                           {task.status === "done" ? "Feita" : PRIO_LABEL[task.priority]}
                         </span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -613,9 +579,10 @@ export function CalendarView() {
         aria-label="Nova tarefa"
         className="md:hidden fixed bottom-20 right-4 w-14 h-14 text-white flex items-center justify-center z-40 transition-all hover:opacity-90"
         style={{
-          background: "var(--bg-olive)",
+          background: "var(--blue)",
           border: "none",
           borderRadius: "50%",
+          boxShadow: "var(--shadow-float)",
         }}
       >
         <Plus size={24} />

@@ -47,7 +47,7 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
       className="m-auto max-h-[90dvh] w-[min(100%-2rem,28rem)] overflow-y-auto rounded-[20px] border-0 p-5 backdrop:bg-black/60"
       style={{ background: "var(--surface)", color: "var(--ink)" }}
     >
-      <h2 id="report-title" className="font-ui text-base font-semibold">
+      <h2 id="report-title" className="font-ui text-base font-semibold" style={{ color: "var(--blue-deep)" }}>
         Relatório de {MONTH_NAMES_PT[index]} {month.month.slice(0, 4)}
       </h2>
 
@@ -96,12 +96,12 @@ export function ReportDialog({ month, onClose }: { month: GoalMonth; onClose: ()
                 maxLength={key === "livre" ? 4000 : 2000}
                 rows={3}
                 className="mt-1 w-full rounded-lg p-3 text-base"
-                style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
+                style={{ border: "1px solid var(--divider)", background: "var(--surface)" }}
               />
             </label>
           ))}
           {save.error && (
-            <p role="alert" className="font-ui text-xs" style={{ color: "#9B3A3A" }}>{save.error.message}</p>
+            <p role="alert" className="font-ui text-xs" style={{ color: "var(--late)" }}>{save.error.message}</p>
           )}
           <button
             type="submit"

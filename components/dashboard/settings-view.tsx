@@ -114,7 +114,7 @@ export function SettingsView() {
     return (
       <div className="max-w-lg mx-auto px-6 py-8 space-y-4">
         {[1,2,3].map(i => (
-          <div key={i} className="h-14 animate-pulse" style={{ background: "rgba(104,120,134,0.08)", border: "1px solid var(--hairline-paper)" }} />
+          <div key={i} className="card-float h-14 animate-pulse" />
         ))}
       </div>
     );
@@ -131,7 +131,7 @@ export function SettingsView() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
           <div className="flex items-center gap-4">
             {avatarUrl ? (
-              <img src={avatarUrl} alt="" style={{ width: "56px", height: "56px", objectFit: "cover", border: "1px solid var(--border)", borderRadius: "50%" }} />
+              <img src={avatarUrl} alt="" style={{ width: "56px", height: "56px", objectFit: "cover", borderRadius: "50%" }} />
             ) : (
               <div style={{
                 width: "56px",
@@ -139,8 +139,7 @@ export function SettingsView() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: "var(--surface-2)",
-                border: "1px solid var(--border)",
+                background: "var(--blue-baby)",
                 borderRadius: "50%",
               }}>
                 <User size={24} color="var(--ink-3)" />
@@ -154,7 +153,7 @@ export function SettingsView() {
                 fontSize: "1.8rem",
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
-                color: "var(--ink)",
+                color: "var(--blue-deep)",
                 lineHeight: 1,
               }}>
                 {displayName}
@@ -197,8 +196,7 @@ export function SettingsView() {
                     color: "var(--ink)",
                     background: "transparent",
                     border: "none",
-                    borderBottom: "1px solid var(--ink)",
-                    outline: "none",
+                    borderBottom: "1px solid var(--blue)",
                     padding: "2px 0",
                   }}
                 />
@@ -210,9 +208,10 @@ export function SettingsView() {
                     fontSize: "9px",
                     letterSpacing: "0.14em",
                     textTransform: "uppercase",
-                    color: "var(--ink)",
-                    background: "none",
-                    border: "1px solid var(--hairline-paper)",
+                    color: "var(--blue-deep)",
+                    background: "var(--blue-baby)",
+                    border: "none",
+                    borderRadius: "var(--radius-full)",
                     cursor: "pointer",
                     padding: "4px 10px",
                     opacity: namePending ? 0.5 : 1,
@@ -251,7 +250,7 @@ export function SettingsView() {
                   border: "none",
                   cursor: "pointer",
                   padding: 0,
-                  borderBottom: "1px solid var(--hairline-paper)",
+                  borderBottom: "1px solid var(--divider)",
                   paddingBottom: "1px",
                 }}
               >
@@ -304,7 +303,7 @@ export function SettingsView() {
                 writeLS("cozy_consistency_goal", String(v));
               }}
               className="w-full"
-              style={{ accentColor: "var(--accent)" }}
+              style={{ accentColor: "var(--blue)" }}
             />
             <div className="flex justify-between">
               {[50, 60, 70, 80, 90, 100].map(v => (
@@ -354,15 +353,15 @@ export function SettingsView() {
             {calendarStatus && (
               <div className="flex items-center gap-2">
                 {calendarStatus.hasToken ? (
-                  <CheckCircle size={12} style={{ color: "#5C7A5C" }} />
+                  <CheckCircle size={12} style={{ color: "var(--blue)" }} />
                 ) : (
-                  <AlertCircle size={12} style={{ color: "#B45309" }} />
+                  <AlertCircle size={12} style={{ color: "var(--late)" }} />
                 )}
                 <span style={{
                   fontFamily: "var(--font-mono)",
                   fontSize: "9px",
                   letterSpacing: "0.1em",
-                  color: calendarStatus.hasToken ? "#5C7A5C" : "#B45309",
+                  color: calendarStatus.hasToken ? "var(--blue)" : "var(--late)",
                 }}>
                   {calendarStatus.hasToken
                     ? "Conectado ao Google"
@@ -377,7 +376,7 @@ export function SettingsView() {
                 fontFamily: "var(--font-mono)",
                 fontSize: "9px",
                 letterSpacing: "0.1em",
-                color: syncResult === "no_token" ? "#B45309" : "var(--ink-3)",
+                color: syncResult === "no_token" ? "var(--late)" : "var(--ink-3)",
               }}>
                 {syncResult === "no_token" && "Faça login novamente para sincronizar."}
                 {syncResult === "already_synced" && "Todas as tarefas já estão sincronizadas."}
@@ -398,9 +397,10 @@ export function SettingsView() {
                   fontSize: "9px",
                   letterSpacing: "0.14em",
                   textTransform: "uppercase",
-                  color: "var(--ink)",
-                  background: "none",
-                  border: "1px solid var(--hairline-paper)",
+                  color: "var(--blue-deep)",
+                  background: "var(--blue-baby)",
+                  border: "none",
+                  borderRadius: "var(--radius-full)",
                   cursor: "pointer",
                   padding: "5px 10px",
                 }}
@@ -415,7 +415,7 @@ export function SettingsView() {
                 fontFamily: "var(--font-mono)",
                 fontSize: "8px",
                 letterSpacing: "0.08em",
-                color: "#B45309",
+                color: "var(--late)",
                 lineHeight: 1.5,
               }}>
                 ⚠ GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET precisam estar configurados na Vercel.
@@ -440,9 +440,10 @@ export function SettingsView() {
                 fontSize: "9px",
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
-                color: "var(--ink)",
-                background: "none",
-                border: "1px solid var(--hairline-paper)",
+                color: "var(--blue-deep)",
+                background: "var(--blue-baby)",
+                border: "none",
+                borderRadius: "var(--radius-full)",
                 cursor: "pointer",
                 padding: "5px 10px",
               }}
@@ -451,7 +452,7 @@ export function SettingsView() {
             </button>
           </SettingRow>
 
-          <div style={{ borderTop: "1px solid var(--hairline-paper)", marginTop: "12px", paddingTop: "12px" }}>
+          <div style={{ borderTop: "1px solid var(--divider)", marginTop: "12px", paddingTop: "12px" }}>
             <form action={signOut}>
               <button
                 type="submit"
@@ -461,7 +462,7 @@ export function SettingsView() {
                   fontSize: "10px",
                   letterSpacing: "0.18em",
                   textTransform: "uppercase",
-                  color: "#9B3A3A",
+                  color: "var(--late)",
                   background: "none",
                   border: "none",
                   cursor: "pointer",
@@ -504,18 +505,8 @@ export function SettingsView() {
 function SettingSection({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-3" style={{ borderBottom: "1px solid var(--hairline-paper)", paddingBottom: "6px" }}>
-        <span style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: "9px",
-          letterSpacing: "0.26em",
-          textTransform: "uppercase",
-          color: "var(--ink-3)",
-        }}>
-          {label}
-        </span>
-      </div>
-      {children}
+      <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--blue-deep)" }}>{label}</h2>
+      <div className="card-float p-4">{children}</div>
     </section>
   );
 }
@@ -546,8 +537,8 @@ export function Toggle({ value, onChange, disabled }: { value: boolean; onChange
       style={{
         width: "36px",
         height: "20px",
-        background: value ? "var(--accent)" : "rgba(26,26,26,0.15)",
-        border: "1px solid var(--border)",
+        background: value ? "var(--blue)" : "var(--divider)",
+        border: "none",
         cursor: disabled ? "not-allowed" : "pointer",
         position: "relative",
         flexShrink: 0,
@@ -562,7 +553,7 @@ export function Toggle({ value, onChange, disabled }: { value: boolean; onChange
         left: value ? "17px" : "2px",
         width: "14px",
         height: "14px",
-        background: value ? "white" : "rgba(26,26,26,0.3)",
+        background: value ? "white" : "var(--ink-3)",
         borderRadius: "50%",
         transition: "left 0.15s",
       }} />

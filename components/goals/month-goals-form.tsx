@@ -15,7 +15,7 @@ export function MonthGoalsForm({ monthName, initial }: { monthName: string; init
         save.mutate(goals);
       }}
     >
-      <h2 className="font-ui text-base font-semibold">Escolha as metas de {monthName}</h2>
+      <h2 className="font-ui text-base font-semibold" style={{ color: "var(--blue-deep)" }}>Escolha as metas de {monthName}</h2>
       {goals.map((goal, i) => (
         <input
           key={i}
@@ -27,11 +27,11 @@ export function MonthGoalsForm({ monthName, initial }: { monthName: string; init
           pattern=".*\S.*"
           maxLength={60}
           className="font-ui min-h-11 w-full rounded-lg px-3 text-base"
-          style={{ border: "1px solid var(--border)", background: "var(--surface)" }}
+          style={{ border: "1px solid var(--divider)", background: "var(--surface)" }}
         />
       ))}
       {save.error && (
-        <p role="alert" className="font-ui text-xs" style={{ color: "#9B3A3A" }}>{save.error.message}</p>
+        <p role="alert" className="font-ui text-xs" style={{ color: "var(--late)" }}>{save.error.message}</p>
       )}
       <button
         type="submit"

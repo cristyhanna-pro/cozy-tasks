@@ -14,7 +14,7 @@ const hintStyle = {
   fontSize: "9px",
   letterSpacing: "0.1em",
   lineHeight: 1.5,
-  color: "#B45309",
+  color: "var(--late)",
 } as const;
 
 const noopSubscribe = () => () => {};

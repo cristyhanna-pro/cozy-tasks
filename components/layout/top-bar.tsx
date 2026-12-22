@@ -28,10 +28,10 @@ export function TopBar() {
     <header
       className="md:hidden sticky top-0 z-10 flex items-center justify-between h-14 px-4"
       style={{
-        background: "rgba(254,253,251,0.92)",
+        background: "rgba(247,242,234,0.92)",
         backdropFilter: "blur(12px)",
         WebkitBackdropFilter: "blur(12px)",
-        borderBottom: "1px solid var(--border)",
+        borderBottom: "1px solid var(--divider)",
       }}
     >
       <h1 style={{
@@ -40,7 +40,7 @@ export function TopBar() {
         fontSize: "20px",
         textTransform: "uppercase",
         letterSpacing: "0.08em",
-        color: "var(--ink)",
+        color: "var(--blue-deep)",
       }}>
         {title}
       </h1>

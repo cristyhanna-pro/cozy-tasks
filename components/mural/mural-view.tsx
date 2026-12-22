@@ -21,7 +21,7 @@ export function MuralView() {
 
   return (
     <div className="max-w-3xl mx-auto w-full px-6 pt-8 pb-6 animate-fade-up">
-      <div className="pb-5" style={{ borderBottom: "1px solid var(--border)" }}>
+      <div className="pb-5">
         <h1 style={{
           fontFamily: "var(--font-display)",
           fontWeight: 800,
@@ -29,7 +29,7 @@ export function MuralView() {
           textTransform: "uppercase",
           letterSpacing: "0.06em",
           lineHeight: 0.9,
-          color: "var(--ink)",
+          color: "var(--blue-deep)",
         }}>
           Meu mural
         </h1>
@@ -41,11 +41,11 @@ export function MuralView() {
       </div>
 
       {isLoading && (
-        <div className="mt-5 h-40 animate-shimmer" style={{ borderRadius: "14px" }} />
+        <div className="mt-5 h-40 animate-shimmer" style={{ borderRadius: "var(--radius-card)" }} />
       )}
 
       {error && (
-        <p role="alert" className="font-ui pt-10 text-center text-sm" style={{ color: "#9B3A3A" }}>
+        <p role="alert" className="font-ui pt-10 text-center text-sm" style={{ color: "var(--late)" }}>
           {error.message}
         </p>
       )}
@@ -65,10 +65,10 @@ export function MuralView() {
                 type="button"
                 aria-pressed={theme === key}
                 onClick={() => setTheme(key)}
-                className="font-ui rounded-full px-3 py-2 text-xs"
+                className="card-float font-ui px-3 py-2 text-xs"
                 style={{
-                  border: "1px solid var(--border)",
-                  background: theme === key ? "var(--accent)" : "transparent",
+                  borderRadius: "var(--radius-full)",
+                  background: theme === key ? "var(--blue)" : "var(--surface)",
                   color: theme === key ? "#fff" : "var(--ink-3)",
                 }}
               >
@@ -90,20 +90,20 @@ export function MuralView() {
                   type="button"
                   onClick={() => setSelected(card)}
                   aria-label={`Ampliar carta${card.golden ? " dourada" : ""}: ${card.photo.alt}`}
-                  className="block w-full rounded-lg"
+                  className="block w-full rounded-2xl shadow-[var(--shadow-float)]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={card.photo.thumb}
                     alt=""
                     loading="lazy"
-                    className="w-full rounded-lg"
+                    className="w-full rounded-2xl"
                     style={{
                       aspectRatio: `${card.photo.width} / ${card.photo.height}`,
                       background: card.photo.color,
                       objectFit: "cover",
                       // Border, not outline: the button's outline belongs to the focus ring.
-                      border: card.golden ? "3px solid #E6B84E" : undefined,
+                      border: card.golden ? "3px solid var(--gold)" : undefined,
                     }}
                   />
                 </button>
