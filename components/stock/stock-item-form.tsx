@@ -6,7 +6,7 @@ import { useCreateStockItem, useUpdateStockItem } from "@/hooks/use-stock";
 import { uploadStockPhoto, useStockPhotoUrls } from "@/hooks/use-stock-photos";
 import { localToday, remainingUnits } from "@/lib/stock";
 import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/stock";
-import { actionButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
+import { actionButton, iconButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
 import type { StockItem } from "@/types/database.types";
 
@@ -35,9 +35,10 @@ const FIELDS: { key: Field; label: string; hint?: string; numeric?: boolean; min
 const inputStyle: React.CSSProperties = {
   width: "100%",
   minHeight: "44px",
-  padding: "0 12px",
-  borderRadius: "10px",
-  border: "1px solid var(--border-strong)",
+  padding: "0 16px",
+  borderRadius: "var(--radius-full)",
+  border: "none",
+  boxShadow: "var(--shadow-float)",
   background: "var(--surface)",
   color: "var(--ink)",
   fontFamily: "var(--font-body)",
@@ -127,13 +128,13 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
         role="dialog"
         aria-label={item ? "Editar item" : "Novo item"}
         className="w-full md:max-w-lg rounded-t-2xl md:rounded-2xl animate-fade-up flex flex-col"
-        style={{ background: "var(--surface)", maxHeight: "92dvh" }}
+        style={{ background: "var(--bg)", maxHeight: "92dvh" }}
       >
-        <div className="flex items-center justify-between px-6 pt-3 pb-3 shrink-0" style={{ borderBottom: "1px solid var(--border)" }}>
-          <h2 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "20px", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--ink)" }}>
+        <div className="flex items-center justify-between px-6 pt-3 pb-3 shrink-0" style={{ borderBottom: "1px solid var(--divider)" }}>
+          <h2 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "20px", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--blue-deep)" }}>
             {item ? "Editar item" : "Novo item"}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" style={{ ...actionButton, border: "none", padding: 0 }}>
+          <button type="button" onClick={onClose} aria-label="Fechar" style={iconButton}>
             <X size={18} />
           </button>
         </div>
@@ -180,7 +181,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
           <ErrorText error={mutation.error} />
         </div>
 
-        <div className="px-6 py-4 shrink-0" style={{ borderTop: "1px solid var(--border)", paddingBottom: "max(env(safe-area-inset-bottom), 16px)" }}>
+        <div className="px-6 py-4 shrink-0" style={{ borderTop: "1px solid var(--divider)", paddingBottom: "max(env(safe-area-inset-bottom), 16px)" }}>
           <button
             type="submit"
             disabled={busy || (!item && !photo)}

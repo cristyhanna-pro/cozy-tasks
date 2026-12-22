@@ -14,9 +14,10 @@ export const actionButton: CSSProperties = {
   minHeight: "44px",
   minWidth: "44px",
   padding: "0 14px",
-  borderRadius: "10px",
-  border: "1px solid var(--border-strong)",
-  background: "none",
+  borderRadius: "var(--radius-full)",
+  border: "none",
+  background: "var(--surface)",
+  boxShadow: "var(--shadow-float)",
   color: "var(--ink)",
   cursor: "pointer",
   display: "inline-flex",
@@ -25,14 +26,18 @@ export const actionButton: CSSProperties = {
   gap: "6px",
 };
 
+/** Bare icon button (close, edit): no pill behind it. */
+export const iconButton: CSSProperties = { ...actionButton, padding: 0, background: "none", boxShadow: "none" };
+
 export const numberInput: CSSProperties = {
   fontFamily: "var(--font-mono)",
   fontSize: "16px", // 16px stops iOS from zooming on focus
   width: "72px",
   minHeight: "44px",
   padding: "0 10px",
-  borderRadius: "10px",
-  border: "1px solid var(--border-strong)",
+  borderRadius: "var(--radius-full)",
+  border: "none",
+  boxShadow: "var(--shadow-float)",
   background: "var(--surface)",
   color: "var(--ink)",
 };

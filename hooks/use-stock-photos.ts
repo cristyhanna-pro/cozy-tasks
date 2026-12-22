@@ -5,15 +5,20 @@ import { createClient } from "@/lib/supabase/client";
 import { newStockPhotoPath, STOCK_PHOTO_BUCKET } from "@/lib/stock-photos";
 
 const NO_URLS: Record<string, string> = {};
+const UPLOAD_FAILED = "Não consegui usar essa foto. Tente outra.";
 
 /** Uploads a resized photo into the user's own folder and returns its storage path. */
 export async function uploadStockPhoto(blob: Blob): Promise<string> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // getSession reads the local session: getUser needs the network and would report "expired" offline.
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  // An error here is a token refresh that failed (e.g. offline), not proof the session is gone.
+  if (sessionError) throw new Error(UPLOAD_FAILED);
+  const user = session?.user;
   if (!user) throw new Error("Sessão expirada. Entre de novo.");
   const path = newStockPhotoPath(user.id, crypto.randomUUID());
   const { error } = await supabase.storage.from(STOCK_PHOTO_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
-  if (error) throw new Error(`Não consegui enviar a foto: ${error.message}`);
+  if (error) throw new Error(UPLOAD_FAILED);
   return path;
 }
 

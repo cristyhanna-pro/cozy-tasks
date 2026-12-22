@@ -39,7 +39,8 @@ function setup(results: Record<string, Result> = {}, user: { id: string } | null
   return calls;
 }
 
-const feed = (id: string) => ({ thumb: `${id}-t.jpg`, url: `${id}.jpg`, color: "#000", alt: id });
+// Whole pool photo: the Home dialog needs the author fields for the Unsplash credit.
+const feed = (id: string) => pool.find((p) => p.id === id)!;
 const assigned = (owned: string[], taskIds: string[], taskId: string) =>
   assignPhotos(pool as unknown as MuralPhoto[], new Set(owned), taskIds).get(taskId)!.id;
 

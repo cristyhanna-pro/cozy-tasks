@@ -165,7 +165,9 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
           </div>
         ))}
       </div>
-      {viewing && <PhotoDialog {...viewing} onClose={() => setViewing(null)} />}
+      {viewing && (
+        <PhotoDialog url={viewing.url} alt={viewing.alt} color={viewing.color} credit={viewing} onClose={() => setViewing(null)} />
+      )}
     </section>
   );
 }

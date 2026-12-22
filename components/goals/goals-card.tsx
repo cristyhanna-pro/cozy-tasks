@@ -58,7 +58,7 @@ export function GoalsCard() {
 
   if (!data) {
     return error ? (
-      <p role="alert" className="font-ui text-xs" style={{ color: "#9B3A3A" }}>{error.message}</p>
+      <p role="alert" className="font-ui text-xs" style={{ color: "var(--late)" }}>{error.message}</p>
     ) : null;
   }
 
@@ -156,7 +156,7 @@ export function GoalsCard() {
       })}
 
       {toggle.error && (
-        <p role="alert" className="font-ui text-xs" style={{ color: "#9B3A3A" }}>{toggle.error.message}</p>
+        <p role="alert" className="font-ui text-xs" style={{ color: "var(--late)" }}>{toggle.error.message}</p>
       )}
 
       {current && (

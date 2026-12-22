@@ -3,6 +3,7 @@
 import { assignPhotos } from "@/lib/mural/assign";
 import { createClient } from "@/lib/supabase/server";
 import { getPhoto, getPool } from "@/lib/mural/pool";
+import type { MuralPhoto } from "@/lib/mural/pick";
 import type { RevealedCard } from "@/lib/mural/reveal";
 
 export async function getMuralCards(): Promise<{ cards: RevealedCard[]; poolSize: number } | { error: string }> {
@@ -25,7 +26,7 @@ export async function getMuralCards(): Promise<{ cards: RevealedCard[]; poolSize
   return { cards, poolSize: getPool().length };
 }
 
-export type FeedPhoto = { thumb: string; url: string; color: string; alt: string };
+export type FeedPhoto = MuralPhoto;
 
 /** Photo per task id: the owned card's, else the one the reveal will pick. */
 export async function getFeedPhotos(): Promise<{ photos: Record<string, FeedPhoto> } | { error: string }> {
@@ -51,7 +52,5 @@ export async function getFeedPhotos(): Promise<{ photos: Record<string, FeedPhot
     else if (card.task_id) byTask.delete(card.task_id);
   }
 
-  const photos: Record<string, FeedPhoto> = {};
-  for (const [taskId, { thumb, url, color, alt }] of byTask) photos[taskId] = { thumb, url, color, alt };
-  return { photos };
+  return { photos: Object.fromEntries(byTask) };
 }

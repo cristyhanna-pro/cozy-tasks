@@ -14,7 +14,7 @@ import {
 } from "@/hooks/use-stock";
 import { uploadStockPhoto } from "@/hooks/use-stock-photos";
 import { localToday, remainingUnits, stockStatus, type StockStatus } from "@/lib/stock";
-import { actionButton, monoLabel, numberInput, ErrorText, daysLabel } from "@/components/stock/stock-ui";
+import { actionButton, iconButton, monoLabel, numberInput, ErrorText, daysLabel } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
 import type { StockItem, StockEvent } from "@/types/database.types";
 
@@ -132,13 +132,13 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
         style={{
           width: "min(480px, 100vw)",
           background: "var(--bg)",
-          borderLeft: "1px solid var(--border)",
+          borderLeft: "1px solid var(--divider)",
           boxShadow: "-8px 0 32px rgba(38,43,48,0.08)",
         }}
       >
         <div
           className="flex items-center justify-between gap-3 px-5 py-2 shrink-0"
-          style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-2)" }}
+          style={{ borderBottom: "1px solid var(--divider)" }}
         >
           <div className="min-w-0">
             <h2 className="truncate" style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--blue-deep)", lineHeight: 1.2 }}>
@@ -149,10 +149,10 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
             )}
           </div>
           <div className="flex items-center shrink-0">
-            <button onClick={onEdit} aria-label="Editar item" style={{ ...actionButton, border: "none", padding: 0 }}>
+            <button onClick={onEdit} aria-label="Editar item" style={iconButton}>
               <Pencil size={16} />
             </button>
-            <button onClick={onClose} aria-label="Fechar" style={{ ...actionButton, border: "none", padding: 0 }}>
+            <button onClick={onClose} aria-label="Fechar" style={iconButton}>
               <X size={16} />
             </button>
           </div>
@@ -160,7 +160,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
 
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
           <div>
-            <PhotoPicker value={newPhoto} previewUrl={photoUrl} hasPhoto={!!item.photo_path} onChange={pickPhoto} />
+            <PhotoPicker value={newPhoto} previewUrl={photoUrl} hasPhoto={!!item.photo_path} onChange={pickPhoto} disabled={savingPhoto} />
             {newPhoto && (
               <div className="mt-2 flex gap-2">
                 <button
@@ -269,7 +269,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
             )}
           </div>
 
-          <div style={{ height: "1px", background: "var(--border)" }} />
+          <div style={{ height: "1px", background: "var(--divider)" }} />
 
           <div>
             <p style={{ ...monoLabel, color: "var(--ink-2)", marginBottom: "8px" }}>Histórico</p>
@@ -283,7 +283,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
                 <li
                   key={e.id}
                   className="flex items-center justify-between py-2"
-                  style={{ borderBottom: "1px solid var(--hairline-paper)", fontFamily: "var(--font-body)", fontSize: "14px", color: "var(--ink)" }}
+                  style={{ borderBottom: "1px solid var(--divider)", fontFamily: "var(--font-body)", fontSize: "14px", color: "var(--ink)" }}
                 >
                   <span>{EVENT_LABEL[e.type](e.quantity)}</span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ink-3)" }}>
@@ -295,7 +295,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
           </div>
         </div>
 
-        <div className="px-5 py-4 shrink-0" style={{ borderTop: "1px solid var(--border)" }}>
+        <div className="px-5 py-4 shrink-0" style={{ borderTop: "1px solid var(--divider)" }}>
           <button
             onClick={handleDelete}
             disabled={del.isPending}
@@ -304,8 +304,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
               ...actionButton,
               width: "100%",
               color: confirmDelete ? "white" : "var(--late)",
-              background: confirmDelete ? "var(--late)" : "none",
-              borderColor: "var(--late)",
+              background: confirmDelete ? "var(--late)" : "var(--surface)",
             }}
           >
             <Trash2 size={14} />

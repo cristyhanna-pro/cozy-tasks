@@ -13,9 +13,11 @@ interface PhotoPickerProps {
   onChange: (blob: Blob | null) => void;
   /** True while a chosen file is being resized: the parent must not save then. */
   onBusyChange?: (busy: boolean) => void;
+  /** Blocks choosing another photo, e.g. while the parent is saving. */
+  disabled?: boolean;
 }
 
-export function PhotoPicker({ value, previewUrl, hasPhoto = false, onChange, onBusyChange }: PhotoPickerProps) {
+export function PhotoPicker({ value, previewUrl, hasPhoto = false, onChange, onBusyChange, disabled = false }: PhotoPickerProps) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<{ blob: Blob; url: string } | null>(null);
@@ -74,15 +76,15 @@ export function PhotoPicker({ value, previewUrl, hasPhoto = false, onChange, onB
 
       <div className="mt-2 flex gap-2">
         {(src || hasPhoto) && !choosing ? (
-          <button type="button" onClick={() => setChoosing(true)} style={{ ...actionButton, flex: 1 }}>
+          <button type="button" disabled={disabled} onClick={() => setChoosing(true)} style={{ ...actionButton, flex: 1 }}>
             Trocar foto
           </button>
         ) : (
           <>
-            <button type="button" disabled={busy} onClick={() => cameraRef.current?.click()} style={{ ...actionButton, flex: 1 }}>
+            <button type="button" disabled={disabled || busy} onClick={() => cameraRef.current?.click()} style={{ ...actionButton, flex: 1 }}>
               📷 Tirar foto
             </button>
-            <button type="button" disabled={busy} onClick={() => galleryRef.current?.click()} style={{ ...actionButton, flex: 1 }}>
+            <button type="button" disabled={disabled || busy} onClick={() => galleryRef.current?.click()} style={{ ...actionButton, flex: 1 }}>
               🖼️ Galeria
             </button>
           </>
