@@ -12,6 +12,7 @@ import { getCalendarContext } from "@/lib/google/session";
 import { revealForTask, type RevealedCard } from "@/lib/mural/reveal";
 import { todayInSaoPaulo } from "@/lib/stock";
 import { dateSchema } from "@/lib/validations/stock";
+import { nextDueDate } from "@/lib/recurrence";
 import type { Task } from "@/types/database.types";
 
 export async function createTask(data: unknown, kanbanColumnId?: string) {
@@ -21,6 +22,8 @@ export async function createTask(data: unknown, kanbanColumnId?: string) {
 
   const parsed = taskSchema.safeParse(data);
   if (!parsed.success) return { error: "Dados inválidos" };
+
+  const extra = data as Record<string, unknown>;
 
   const { data: task, error } = await supabase
     .from("tasks")
@@ -33,6 +36,9 @@ export async function createTask(data: unknown, kanbanColumnId?: string) {
       due_date: parsed.data.due_date ?? null,
       category: parsed.data.category ?? "outros",
       kanban_column_id: kanbanColumnId ?? null,
+      ...("project_id" in extra && { project_id: (extra.project_id as string | null) ?? null }),
+      ...("recurrence" in extra && { recurrence: (extra.recurrence as Task["recurrence"]) ?? null }),
+      ...("recurrence_interval" in extra && { recurrence_interval: (extra.recurrence_interval as number | null) ?? null }),
     })
     .select()
     .single();
@@ -121,8 +127,49 @@ export async function updateTask(id: string, data: unknown, today?: string) {
     const day = dateSchema.safeParse(today).success ? today! : todayInSaoPaulo();
     cards = await revealForTask(supabase, user.id, id, day);
     revalidatePath("/mural");
+    if (task?.recurrence) await createNextOccurrence(supabase, user.id, task as Task, day);
   }
   return { task, cards };
+}
+
+// Not exported: every export of a "use server" file is a public endpoint.
+async function createNextOccurrence(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  task: Task,
+  today: string,
+) {
+  try {
+    const due_date = nextDueDate(task.due_date, task.recurrence!, task.recurrence_interval, today);
+
+    // Undoing and completing again must not duplicate the next one.
+    const { data: existing, error } = await supabase
+      .from("tasks")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("title", task.title)
+      .eq("recurrence", task.recurrence!)
+      .eq("due_date", due_date)
+      .neq("status", "cancelled")
+      .limit(1);
+    if (error) throw new Error(error.message);
+    if (existing?.length) return;
+
+    const created = await createTask({
+      title: task.title,
+      description: task.description ?? undefined,
+      status: "todo",
+      priority: task.priority,
+      category: task.category ?? "outros",
+      due_date,
+      project_id: task.project_id,
+      recurrence: task.recurrence,
+      recurrence_interval: task.recurrence_interval,
+    });
+    if (created.error) throw new Error(created.error);
+  } catch (e) {
+    console.error("Falha ao criar a próxima tarefa recorrente", e);
+  }
 }
 
 export async function deleteTask(id: string) {

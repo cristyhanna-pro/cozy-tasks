@@ -75,3 +75,77 @@ describe("updateTask reveal", () => {
     expect(revealForTask).not.toHaveBeenCalled();
   });
 });
+
+/** Fake tasks table that stores every row, so inserts are visible to later reads. */
+function setupTable(fields: object) {
+  const rows: Record<string, unknown>[] = [{
+    id: ID, user_id: "u1", title: "Regar plantas", description: null, status: "todo", priority: "low",
+    due_date: "2026-12-22", category: "domestico", project_id: "p1", recurrence: null,
+    recurrence_interval: null, google_event_id: null, ...fields,
+  }];
+  const from = () => {
+    const tests: ((r: Record<string, unknown>) => boolean)[] = [];
+    let patch: object | null = null;
+    let inserted: Record<string, unknown> | null = null;
+    const matches = () => {
+      const found = inserted ? [inserted] : rows.filter(r => tests.every(t => t(r)));
+      if (patch) found.forEach(r => Object.assign(r, patch));
+      return found.map(r => ({ ...r }));
+    };
+    const q = {
+      select: () => q,
+      eq: (col: string, val: unknown) => { tests.push(r => r[col] === val); return q; },
+      neq: (col: string, val: unknown) => { tests.push(r => r[col] !== val); return q; },
+      limit: () => q,
+      update: (row: object) => { patch = row; return q; },
+      insert: (row: object) => { inserted = { id: `t${rows.length + 1}`, ...row }; rows.push(inserted); return q; },
+      single: async () => ({ data: matches()[0] ?? null, error: null }),
+      then: (resolve: (v: unknown) => void) => resolve({ data: matches(), error: null }),
+    };
+    return q;
+  };
+  getCalendarContext.mockResolvedValue({ supabase: { from }, user: { id: "u1" }, providerToken: null, calendarEnabled: false });
+  return rows;
+}
+
+describe("updateTask recurrence", () => {
+  beforeEach(() => {
+    revealForTask.mockReset().mockResolvedValue([]);
+  });
+
+  const complete = () => updateTask(ID, { status: "done" }, "2026-12-22");
+
+  it("creates one next task when a daily task is completed", async () => {
+    const rows = setupTable({ recurrence: "daily" });
+    await complete();
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({
+      user_id: "u1", title: "Regar plantas", description: null, priority: "low", category: "domestico",
+      project_id: "p1", recurrence: "daily", recurrence_interval: null, status: "todo", due_date: "2026-12-23",
+    });
+  });
+
+  it("does not create a second one when completed again after undo", async () => {
+    const rows = setupTable({ recurrence: "daily" });
+    await complete();
+    await updateTask(ID, { status: "todo" }, "2026-12-22");
+    await complete();
+    expect(rows).toHaveLength(2);
+  });
+
+  it("creates nothing for a task without recurrence", async () => {
+    const rows = setupTable({});
+    await complete();
+    expect(rows).toHaveLength(1);
+  });
+
+  it("still completes the task when creating the next one fails", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    setupTable({ recurrence: "daily" });
+    const ctx = await getCalendarContext();
+    getCalendarContext.mockReset().mockResolvedValueOnce(ctx).mockRejectedValueOnce(new Error("boom"));
+    expect(await complete()).toMatchObject({ task: { status: "done" } });
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+});
