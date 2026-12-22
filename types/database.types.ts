@@ -112,7 +112,7 @@ export type Database = {
           priority: "low" | "medium" | "high" | "urgent";
           due_date: string | null;
           google_event_id: string | null;
-          recurrence: "daily" | "weekly" | "monthly" | "custom" | null;
+          recurrence: "daily" | "weekdays" | "weekly" | "monthly" | "custom" | null;
           recurrence_interval: number | null;
           parent_task_id: string | null;
           order_index: number;
@@ -131,7 +131,7 @@ export type Database = {
           priority?: "low" | "medium" | "high" | "urgent";
           due_date?: string | null;
           google_event_id?: string | null;
-          recurrence?: "daily" | "weekly" | "monthly" | "custom" | null;
+          recurrence?: "daily" | "weekdays" | "weekly" | "monthly" | "custom" | null;
           recurrence_interval?: number | null;
           parent_task_id?: string | null;
           order_index?: number;
@@ -148,7 +148,7 @@ export type Database = {
           priority?: "low" | "medium" | "high" | "urgent";
           due_date?: string | null;
           google_event_id?: string | null;
-          recurrence?: "daily" | "weekly" | "monthly" | "custom" | null;
+          recurrence?: "daily" | "weekdays" | "weekly" | "monthly" | "custom" | null;
           recurrence_interval?: number | null;
           parent_task_id?: string | null;
           order_index?: number;

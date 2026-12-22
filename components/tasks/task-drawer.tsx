@@ -26,6 +26,7 @@ const PRIORITY_COLOR: Record<string, string> = {
 
 const RECURRENCE_LABELS: Record<string, string> = {
   daily: "Diária",
+  weekdays: "Dias úteis (seg a sex)",
   weekly: "Semanal",
   monthly: "Mensal",
   custom: "Personalizada",

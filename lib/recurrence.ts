@@ -19,6 +19,8 @@ export function nextDueDate(
     const date = recurrence === "monthly" ? addMonths(base, n) : addDays(base, days * n);
     next = format(date, "yyyy-MM-dd");
     n++;
+    // Dias úteis: pula sábado (6) e domingo (0).
+    if (recurrence === "weekdays" && (date.getDay() === 0 || date.getDay() === 6)) next = today;
   } while (next <= today);
   return next;
 }
