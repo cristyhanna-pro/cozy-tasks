@@ -12,6 +12,7 @@ export function MuralView() {
   const [selected, setSelected] = useState<RevealedCard | null>(null);
 
   const cards = data?.cards ?? [];
+  const golden = cards.filter((c) => c.golden).length;
   const shown = theme ? cards.filter((c) => c.photo.theme === theme) : cards;
   const chips = [
     { key: null, label: "Todas" },
@@ -34,7 +35,7 @@ export function MuralView() {
         </h1>
         {data && (
           <p className="font-ui mt-3 text-sm" style={{ color: "var(--ink-3)" }}>
-            {cards.length} cartas · {cards.filter((c) => c.golden).length} douradas
+            {cards.length} {cards.length === 1 ? "carta" : "cartas"} · {golden} {golden === 1 ? "dourada" : "douradas"}
           </p>
         )}
       </div>
@@ -60,7 +61,7 @@ export function MuralView() {
           <div className="flex flex-wrap gap-2 py-5" role="group" aria-label="Filtrar por tema">
             {chips.map(({ key, label }) => (
               <button
-                key={label}
+                key={key ?? "all"}
                 type="button"
                 aria-pressed={theme === key}
                 onClick={() => setTheme(key)}
@@ -90,7 +91,6 @@ export function MuralView() {
                   onClick={() => setSelected(card)}
                   aria-label={`Ampliar carta${card.golden ? " dourada" : ""}: ${card.photo.alt}`}
                   className="block w-full rounded-lg"
-                  style={card.golden ? { outline: "3px solid #E6B84E" } : undefined}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -98,7 +98,12 @@ export function MuralView() {
                     alt=""
                     loading="lazy"
                     className="w-full rounded-lg"
-                    style={{ aspectRatio: `${card.photo.width} / ${card.photo.height}`, background: card.photo.color }}
+                    style={{
+                      aspectRatio: `${card.photo.width} / ${card.photo.height}`,
+                      background: card.photo.color,
+                      // Border, not outline: the button's outline belongs to the focus ring.
+                      border: card.golden ? "3px solid #E6B84E" : undefined,
+                    }}
                   />
                 </button>
               </li>
