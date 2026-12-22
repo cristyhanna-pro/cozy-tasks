@@ -65,6 +65,18 @@ export async function updateTask(id: string, data: unknown, today?: string) {
 
   const extra = data as Record<string, unknown>;
 
+  // The edit form re-sends the current status, so only a real transition into done reveals a card.
+  let becameDone = false;
+  if (parsed.data.status === "done") {
+    const { data: prev } = await supabase
+      .from("tasks")
+      .select("status")
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .single();
+    becameDone = !!prev && prev.status !== "done";
+  }
+
   const { data: task, error } = await supabase
     .from("tasks")
     .update({
@@ -105,7 +117,7 @@ export async function updateTask(id: string, data: unknown, today?: string) {
   revalidatePath("/calendar");
 
   let cards: RevealedCard[] = [];
-  if (parsed.data.status === "done") {
+  if (becameDone) {
     const day = dateSchema.safeParse(today).success ? today! : todayInSaoPaulo();
     cards = await revealForTask(supabase, user.id, id, day);
     revalidatePath("/mural");
