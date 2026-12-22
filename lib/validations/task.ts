@@ -25,13 +25,6 @@ export const STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelado",
 };
 
-export const PRIORITY_COLORS: Record<string, string> = {
-  low: "text-success bg-success/10",
-  medium: "text-warning bg-warning/10",
-  high: "text-danger bg-danger/10",
-  urgent: "text-danger bg-danger/20 font-semibold",
-};
-
 export const PRIORITY_DOT: Record<string, string> = {
   urgent: "#C94040",
   high: "#E07B3A",

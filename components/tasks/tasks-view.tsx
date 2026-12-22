@@ -17,6 +17,12 @@ type PrioFilter = "all" | "urgent" | "high" | "medium" | "low";
 
 const RANGES: [TaskRange, string][] = [["today", "Hoje"], ["week", "Semana"], ["all", "Todas"]];
 
+const EMPTY_TODO: Record<TaskRange, string> = {
+  today: "Nada para hoje.",
+  week: "Nada para esta semana.",
+  all: "Nada pendente. Aproveite.",
+};
+
 const SMALL_CAPS: React.CSSProperties = {
   fontFamily: "var(--font-mono)",
   fontSize: "10px",
@@ -179,7 +185,7 @@ export function TasksView() {
           {!isLoading && displayTasks.length === 0 && (
             <div className="flex flex-col items-center gap-4 py-10">
               <p className="font-ui text-sm" style={{ color: "var(--ink-3)" }}>
-                {tab === "todo" ? "Nada pendente. Aproveite." : "Nenhuma tarefa concluída ainda."}
+                {tab === "todo" ? EMPTY_TODO[range] : "Nenhuma tarefa concluída ainda."}
               </p>
               {tab === "todo" && (
                 <button
@@ -240,7 +246,7 @@ export function TasksView() {
         <Plus size={24} />
       </button>
 
-      {isFormOpen && <TaskForm task={null} onClose={() => setIsFormOpen(false)} />}
+      {isFormOpen && <TaskForm task={null} defaultDueDate={range === "all" ? undefined : today} onClose={() => setIsFormOpen(false)} />}
 
       <AnimatePresence>
         {drawerTask && (

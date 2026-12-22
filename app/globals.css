@@ -138,25 +138,6 @@ h1, h2 {
   }
 }
 
-/* ── COMPONENTES DE TAREFA ── */
-.task-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--border-strong);
-  padding: 10px 14px;
-  transition: background 0.15s ease;
-  cursor: pointer;
-}
-.task-card:hover {
-  background: var(--surface-2);
-  transform: translateY(-1px);
-  transition: background 0.15s ease, transform 0.2s var(--ease-spring);
-}
-.task-card[data-priority="urgent"] { border-left-color: #C94040; }
-.task-card[data-priority="high"]   { border-left-color: #E07B3A; }
-.task-card[data-priority="medium"] { border-left-color: #E6B84E; }
-.task-card[data-priority="low"]    { border-left-color: #2B5C85; }
-
 /* ── KANBAN (legado — mantido para não quebrar imports soltos) ── */
 .kanban-column { background: var(--surface-2); border: 1px solid var(--border); }
 .kanban-column-header { background: var(--surface); border-bottom: 1px solid var(--border); }
