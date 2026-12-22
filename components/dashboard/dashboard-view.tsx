@@ -12,6 +12,7 @@ import { useUser } from "@/hooks/use-user";
 import { caredWeek, todayProgress } from "@/utils/metrics";
 import type { Task } from "@/types/database.types";
 import { BuySoonWidget } from "@/components/dashboard/buy-soon-widget";
+import { CardCredit } from "@/components/mural/card-credit";
 import { NextCardTeaser } from "@/components/mural/next-card-teaser";
 import { useMuralCards } from "@/hooks/use-mural";
 
@@ -229,7 +230,7 @@ export function DashboardView() {
         style={{ background: "transparent" }}
       >
 
-        {/* ── HOJE, SÓ ISSO ─────────────────────────────────────────────── */}
+        {/* ── PRÓXIMA CARTA DO MURAL ─────────────────────────────────────────────── */}
         <div className="animate-appear">
           <NextCardTeaser reducedMotion={reducedMotion} />
         </div>
@@ -252,6 +253,11 @@ export function DashboardView() {
               padding: "24px 24px 20px",
             }}
           >
+            {/* Crédito da foto de fundo, no respiro do topo */}
+            {mural?.cards[0] && (
+              <CardCredit photo={mural.cards[0].photo} className="absolute right-4 top-1 text-[10px] text-white/50" />
+            )}
+
             {/* % fantasma gigante — Panora style */}
             <div aria-hidden style={{
               position: "absolute",

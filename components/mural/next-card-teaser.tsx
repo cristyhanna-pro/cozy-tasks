@@ -43,7 +43,7 @@ export function NextCardTeaser({ reducedMotion }: { reducedMotion: boolean }) {
             <Link
               key={id}
               href="/mural"
-              aria-label={`Ver no mural: ${photo.alt}`}
+              aria-label={`Ver carta${golden ? " dourada" : ""} no mural: ${photo.alt}`}
               className="h-14 w-11 overflow-hidden rounded-md"
               style={{ background: photo.color, border: golden ? "2px solid #E6B84E" : undefined }}
             >

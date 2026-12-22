@@ -7,9 +7,9 @@ function withUtm(href: string) {
   return url.toString();
 }
 
-export function CardCredit({ photo }: { photo: MuralPhoto }) {
+export function CardCredit({ photo, className = "text-xs" }: { photo: MuralPhoto; className?: string }) {
   return (
-    <p className="font-ui text-xs">
+    <p className={`font-ui ${className}`}>
       foto de{" "}
       <a className="underline" href={withUtm(photo.author_url)} target="_blank" rel="noreferrer">
         {photo.author}

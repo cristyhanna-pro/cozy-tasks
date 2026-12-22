@@ -101,6 +101,7 @@ export function MuralView() {
                     style={{
                       aspectRatio: `${card.photo.width} / ${card.photo.height}`,
                       background: card.photo.color,
+                      objectFit: "cover",
                       // Border, not outline: the button's outline belongs to the focus ring.
                       border: card.golden ? "3px solid #E6B84E" : undefined,
                     }}
