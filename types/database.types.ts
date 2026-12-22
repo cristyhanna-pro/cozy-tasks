@@ -410,6 +410,47 @@ export type Database = {
         };
         Relationships: [];
       };
+      goal_months: {
+        Row: {
+          id: string;
+          user_id: string;
+          month: string;
+          goals: string[];
+          report: Json | null;
+          report_written_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          month: string;
+          goals: string[];
+          report?: Json | null;
+          report_written_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          report?: Json | null;
+          report_written_at?: string | null;
+        };
+        Relationships: [];
+      };
+      goal_checks: {
+        Row: {
+          user_id: string;
+          day: string;
+          goal_index: number;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          day: string;
+          goal_index: number;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -433,5 +474,7 @@ export type StockItem = Tables<"stock_items">;
 export type StockEvent = Tables<"stock_events">;
 export type PushSubscriptionRow = Tables<"push_subscriptions">;
 export type MuralCard = Tables<"mural_cards">;
+export type GoalMonth = Tables<"goal_months">;
+export type GoalCheckRow = Tables<"goal_checks">;
 export type StockEventType = "compra" | "acabou" | "contagem";
 export type TaskCategory = "domestico" | "estudos" | "trabalho" | "compromissos" | "outros";
