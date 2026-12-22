@@ -21,6 +21,10 @@ describe("pickPhoto", () => {
     }
   });
 
+  it("never returns an owned photo from the chosen theme", () => {
+    for (const r of rands) expect(["b", "d"]).toContain(pickPhoto(pool, owned("a", "c"), () => r)?.id);
+  });
+
   it("prefers the least-revealed theme", () => {
     for (const r of rands) expect(pickPhoto(pool, owned("a"), () => r)?.theme).toBe("arte");
   });
