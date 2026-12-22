@@ -69,6 +69,20 @@ describe("revealForTask", () => {
     expect(inserted[0].photo_id).toBe(assignPhotos(pool, new Set(), ["t1", "t2"]).get("t1")!.id);
   });
 
+  it("another open task that sorts earlier keeps its photo", async () => {
+    getPool.mockReturnValue([photo("p1")]);
+    const { db, inserted } = makeFake({ tasks: [{ ...pendingToday, id: "t1" }, pendingToday] });
+    expect(await revealForTask(db, "u1", "t2", TODAY)).toEqual([]);
+    expect(inserted).toEqual([]);
+  });
+
+  it.each(["done", "cancelled"])("a %s task does not hold a photo back", async status => {
+    getPool.mockReturnValue([photo("p1")]);
+    const { db, inserted } = makeFake({ tasks: [{ ...pendingToday, id: "t1", status }, pendingToday] });
+    await revealForTask(db, "u1", "t2", TODAY);
+    expect(inserted[0]).toMatchObject({ task_id: "t2", photo_id: "p1" });
+  });
+
   it("still inserts the task card when the tasks read fails", async () => {
     const { db, inserted } = makeFake({ tasksError: { message: "boom" } });
     expect(await reveal(db)).toHaveLength(1);
