@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { newStockPhotoPath, STOCK_PHOTO_BUCKET } from "@/lib/stock-photos";
 
@@ -17,19 +17,20 @@ export async function uploadStockPhoto(blob: Blob): Promise<string> {
   return path;
 }
 
-/** Signed URLs (1h) for the given photo paths, fetched in one batch. Returns path → url. */
-export function useStockPhotoUrls(paths: string[]): Record<string, string> {
+/** Signed URLs (1h) for the given photo paths, fetched in one batch. `urls` maps path → url. */
+export function useStockPhotoUrls(paths: string[]): { urls: Record<string, string>; error: Error | null } {
   const sorted = [...paths].sort();
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ["stock-photos", ...sorted],
     enabled: sorted.length > 0,
     staleTime: 50 * 60 * 1000, // refresh before the 1h signature runs out
     refetchOnWindowFocus: true,
+    placeholderData: keepPreviousData, // a new path set keeps the old URLs on screen while it loads
     queryFn: async () => {
       const { data, error } = await createClient().storage.from(STOCK_PHOTO_BUCKET).createSignedUrls(sorted, 3600);
-      if (error) throw error;
+      if (error) throw new Error(`Não consegui carregar as fotos: ${error.message}`);
       return Object.fromEntries(data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : [])));
     },
   });
-  return data ?? NO_URLS;
+  return { urls: data ?? NO_URLS, error };
 }

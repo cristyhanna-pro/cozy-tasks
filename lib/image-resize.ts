@@ -10,6 +10,8 @@ export async function resizeImage(file: File, maxSide = 1080, quality = 0.8): Pr
     bitmap.close();
     throw new Error("Canvas indisponível");
   }
+  ctx.fillStyle = "#FFFFFF"; // JPEG has no alpha: transparent areas would turn black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return new Promise((resolve, reject) =>

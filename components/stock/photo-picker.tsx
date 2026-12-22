@@ -8,10 +8,14 @@ interface PhotoPickerProps {
   value: Blob | null;
   /** The saved photo, shown while no new one is chosen. */
   previewUrl: string | null;
+  /** A saved photo exists, even if its URL is not loaded yet. */
+  hasPhoto?: boolean;
   onChange: (blob: Blob | null) => void;
+  /** True while a chosen file is being resized: the parent must not save then. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export function PhotoPicker({ value, previewUrl, onChange }: PhotoPickerProps) {
+export function PhotoPicker({ value, previewUrl, hasPhoto = false, onChange, onBusyChange }: PhotoPickerProps) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<{ blob: Blob; url: string } | null>(null);
@@ -29,6 +33,8 @@ export function PhotoPicker({ value, previewUrl, onChange }: PhotoPickerProps) {
     e.target.value = ""; // lets the same file be picked again
     if (!file) return;
     setBusy(true);
+    onBusyChange?.(true);
+    onChange(null); // drop the previous choice so it can't be saved while this one is prepared
     setError(null);
     try {
       const blob = await resizeImage(file);
@@ -40,6 +46,7 @@ export function PhotoPicker({ value, previewUrl, onChange }: PhotoPickerProps) {
       onChange(null);
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -50,7 +57,7 @@ export function PhotoPicker({ value, previewUrl, onChange }: PhotoPickerProps) {
         style={{
           aspectRatio: "4 / 3",
           borderRadius: "var(--radius-card)",
-          border: src ? "none" : "2px dashed var(--blue)",
+          border: src || hasPhoto ? "none" : "2px dashed var(--blue)",
           background: "rgba(207, 230, 247, 0.3)", // --blue-baby at 30%
           color: "var(--blue)",
           fontFamily: "var(--font-body)",
@@ -61,12 +68,12 @@ export function PhotoPicker({ value, previewUrl, onChange }: PhotoPickerProps) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt="Foto do produto" className="h-full w-full" style={{ objectFit: "cover" }} />
         ) : (
-          <span>{busy ? "Preparando foto…" : "📷 adicionar foto"}</span>
+          <span>{busy ? "Preparando foto…" : hasPhoto ? "carregando…" : "📷 adicionar foto"}</span>
         )}
       </div>
 
       <div className="mt-2 flex gap-2">
-        {src && !choosing ? (
+        {(src || hasPhoto) && !choosing ? (
           <button type="button" onClick={() => setChoosing(true)} style={{ ...actionButton, flex: 1 }}>
             Trocar foto
           </button>

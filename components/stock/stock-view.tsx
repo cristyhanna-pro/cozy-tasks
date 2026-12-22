@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Plus } from "lucide-react";
 import { useStock } from "@/hooks/use-stock";
 import { useStockPhotoUrls } from "@/hooks/use-stock-photos";
 import { localToday, stockStatus, daysUntilEmpty } from "@/lib/stock";
@@ -12,7 +13,7 @@ import type { StockItem } from "@/types/database.types";
 
 export function StockView() {
   const { data: items = [], isLoading, error } = useStock();
-  const photoUrls = useStockPhotoUrls(items.flatMap((i) => (i.photo_path ? [i.photo_path] : [])));
+  const { urls: photoUrls, error: photoUrlError } = useStockPhotoUrls(items.flatMap((i) => (i.photo_path ? [i.photo_path] : [])));
   const [formItem, setFormItem] = useState<StockItem | null | undefined>(undefined); // undefined = closed, null = new
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const drawerItem = items.find((i) => i.id === drawerId) ?? null;
@@ -43,6 +44,7 @@ export function StockView() {
         </header>
 
         <ErrorText error={error} />
+        <ErrorText error={photoUrlError} />
 
         <div className="mt-5 grid grid-cols-2 gap-3 animate-appear delay-1">
           {isLoading
@@ -86,6 +88,20 @@ export function StockView() {
         </div>
       </div>
 
+      {/* Mobile FAB, above the bottom nav (same as Tarefas) */}
+      <button
+        onClick={() => setFormItem(null)}
+        aria-label="Novo produto"
+        className="md:hidden fixed right-4 h-12 w-12 rounded-full text-white flex items-center justify-center z-40"
+        style={{
+          bottom: "calc(max(env(safe-area-inset-bottom), 8px) + 68px)",
+          background: "var(--blue)",
+          boxShadow: "var(--shadow-float)",
+        }}
+      >
+        <Plus size={24} />
+      </button>
+
       {formItem !== undefined && <StockItemForm item={formItem} onClose={() => setFormItem(undefined)} />}
 
       <AnimatePresence>
@@ -94,6 +110,7 @@ export function StockView() {
             key={drawerItem.id}
             item={drawerItem}
             photoUrl={urlOf(drawerItem)}
+            photoUrlError={photoUrlError}
             onClose={() => setDrawerId(null)}
             onEdit={() => { setDrawerId(null); setFormItem(drawerItem); }}
           />
@@ -128,8 +145,8 @@ function StockCard({ item, today, photoUrl, onOpen }: { item: StockItem; today: 
           // eslint-disable-next-line @next/next/no-img-element
           <img src={photoUrl} alt="" className="h-full w-full" style={{ objectFit: "cover" }} />
         ) : (
-          // A saved photo whose signed URL is still loading shows the bare box, not the "add" prompt.
-          !item.photo_path && "📷 adicionar foto"
+          // A saved photo whose signed URL is not ready never shows the "add" prompt.
+          item.photo_path ? "carregando…" : "📷 adicionar foto"
         )}
       </div>
       <div style={{ padding: "8px 10px 10px" }}>

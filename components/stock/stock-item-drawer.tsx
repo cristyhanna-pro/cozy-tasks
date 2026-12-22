@@ -33,11 +33,12 @@ const STATUS: Record<StockStatus, { label: string; color: string }> = {
 interface StockItemDrawerProps {
   item: StockItem;
   photoUrl: string | null;
+  photoUrlError: Error | null;
   onClose: () => void;
   onEdit: () => void;
 }
 
-export function StockItemDrawer({ item, photoUrl, onClose, onEdit }: StockItemDrawerProps) {
+export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit }: StockItemDrawerProps) {
   const today = localToday();
   const shown = remainingUnits(item, today);
   const status = STATUS[stockStatus(item, today)];
@@ -82,6 +83,12 @@ export function StockItemDrawer({ item, photoUrl, onClose, onEdit }: StockItemDr
   function confirmEmpty() {
     if (empty.isPending) return;
     empty.mutate(item.id, { onSuccess: () => setMode(null) });
+  }
+
+  function pickPhoto(blob: Blob | null) {
+    setNewPhoto(blob);
+    setUploadError(null);
+    update.reset();
   }
 
   async function savePhoto() {
@@ -153,7 +160,7 @@ export function StockItemDrawer({ item, photoUrl, onClose, onEdit }: StockItemDr
 
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
           <div>
-            <PhotoPicker value={newPhoto} previewUrl={photoUrl} onChange={setNewPhoto} />
+            <PhotoPicker value={newPhoto} previewUrl={photoUrl} hasPhoto={!!item.photo_path} onChange={pickPhoto} />
             {newPhoto && (
               <div className="mt-2 flex gap-2">
                 <button
@@ -163,10 +170,10 @@ export function StockItemDrawer({ item, photoUrl, onClose, onEdit }: StockItemDr
                 >
                   {uploading ? "Enviando foto" : update.isPending ? "Salvando" : "Salvar foto"}
                 </button>
-                <button onClick={() => setNewPhoto(null)} disabled={savingPhoto} style={actionButton}>Cancelar</button>
+                <button onClick={() => pickPhoto(null)} disabled={savingPhoto} style={actionButton}>Cancelar</button>
               </div>
             )}
-            <ErrorText error={uploadError ?? update.error} />
+            <ErrorText error={uploadError ?? update.error ?? photoUrlError} />
           </div>
 
           <div>

@@ -63,11 +63,12 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
   const [values, setValues] = useState(initial);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
+  const [resizing, setResizing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<Error | null>(null);
-  const photoUrls = useStockPhotoUrls(item?.photo_path ? [item.photo_path] : []);
+  const { urls: photoUrls, error: photoUrlError } = useStockPhotoUrls(item?.photo_path ? [item.photo_path] : []);
   const mutation = item ? update : create;
-  const busy = uploading || mutation.isPending;
+  const busy = resizing || uploading || mutation.isPending;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -138,7 +139,16 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-          <PhotoPicker value={photo} previewUrl={item?.photo_path ? photoUrls[item.photo_path] ?? null : null} onChange={setPhoto} />
+          <div>
+            <PhotoPicker
+              value={photo}
+              previewUrl={item?.photo_path ? photoUrls[item.photo_path] ?? null : null}
+              hasPhoto={!!item?.photo_path}
+              onChange={setPhoto}
+              onBusyChange={setResizing}
+            />
+            <ErrorText error={photoUrlError} />
+          </div>
           {FIELDS.map((f) => (
             <div key={f.key}>
               <label htmlFor={`stock-${f.key}`} style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
