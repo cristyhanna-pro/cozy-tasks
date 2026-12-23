@@ -5,11 +5,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useStock } from "@/hooks/use-stock";
 import { useStockPhotoUrls } from "@/hooks/use-stock-photos";
-import { localToday, stockStatus, daysUntilEmpty, stockFill } from "@/lib/stock";
+import { localToday, stockStatus, daysUntilEmpty } from "@/lib/stock";
 import { StockItemDrawer } from "@/components/stock/stock-item-drawer";
 import { StockItemForm } from "@/components/stock/stock-item-form";
 import { ErrorText, daysLabel } from "@/components/stock/stock-ui";
-import { StockBar, barFor } from "@/components/stock/stock-bar";
 import type { StockItem } from "@/types/database.types";
 
 export function StockView() {
@@ -134,7 +133,7 @@ function StockCard({ item, today, photoUrl, onOpen }: { item: StockItem; today: 
   return (
     <button
       onClick={onOpen}
-      aria-label={`Detalhes de ${item.name}, ${Math.round(stockFill(item, today) * 100)}% restante`}
+      aria-label={`Detalhes de ${item.name}`}
       className="card-float w-full overflow-hidden text-left"
       style={{ cursor: "pointer", padding: 0, display: "block" }}
     >
@@ -154,9 +153,8 @@ function StockCard({ item, today, photoUrl, onOpen }: { item: StockItem; today: 
         <p className="truncate" style={{ fontFamily: "var(--font-body)", fontWeight: 700, fontSize: "12px", color: "var(--ink)" }}>
           {item.name}
         </p>
-        <StockBar {...barFor(item, today)} />
         <span
-          className="inline-block mt-2"
+          className="inline-block mt-1"
           style={{ fontFamily: "var(--font-body)", fontSize: "10px", padding: "2px 8px", borderRadius: "99px", background: pill.bg, color: pill.color }}
         >
           {pill.label}

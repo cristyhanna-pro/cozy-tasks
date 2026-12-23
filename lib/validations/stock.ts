@@ -7,7 +7,6 @@ const baseSchema = z.object({
   days_per_unit: z.number().int().min(1),
   min_quantity: z.number().int().min(0),
   photo_path: z.string().min(1),
-  emoji: z.string().trim().min(1).max(16).optional(),
 });
 
 export const stockItemSchema = baseSchema.extend({ min_quantity: baseSchema.shape.min_quantity.default(2) });
