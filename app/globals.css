@@ -305,10 +305,12 @@ aside.ardosia-nav > * {
   .bonsai-leaf-3 { animation: none; }
 }
 
-/* PC: bigger content on wide screens (many sizes are px, so zoom scales them all alike). The sidebar stays as is. */
-@media (min-width: 1280px) {
-  .pc-zoom { zoom: 1.15; }
-  /* Zoom also scales vh/vw inside it: overlays (outermost fixed box or dialog) go back to 1, so they fit the screen. */
-  .pc-zoom :is(.fixed, dialog):not(:is(.fixed, dialog) *) { zoom: calc(1 / 1.15); }
-  .pc-zoom .min-h-screen { min-height: calc(100vh / 1.15); }
-}
+/* PC: the bigger the screen, the bigger everything (many sizes are px, so zoom scales them all alike). */
+:root { --pc-z: 1; }
+@media (min-width: 1280px) { :root { --pc-z: 1.15; } }
+@media (min-width: 1700px) { :root { --pc-z: 1.35; } }
+@media (min-width: 2200px) { :root { --pc-z: 1.6; } }
+.pc-zoom { zoom: var(--pc-z); }
+/* Zoom also scales vh/vw inside it: overlays (outermost fixed box or dialog) go back to 1, so they fit the screen. */
+.pc-zoom :is(.fixed, dialog):not(:is(.fixed, dialog) *) { zoom: calc(1 / var(--pc-z)); }
+.pc-zoom.min-h-screen, .pc-zoom .min-h-screen { min-height: calc(100vh / var(--pc-z)); }

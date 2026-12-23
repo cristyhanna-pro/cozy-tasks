@@ -28,7 +28,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex" style={{ background: "transparent" }}>
+    <div className="pc-zoom min-h-screen flex" style={{ background: "transparent" }}>
       <Suspense fallback={null}>
         <AuthGate />
       </Suspense>
@@ -42,7 +42,7 @@ export default function DashboardLayout({
         <TopBar />
 
         {/* Page content — padded bottom on mobile for bottom nav */}
-        <main className="pc-zoom flex-1 overflow-y-auto pb-16 md:pb-0">
+        <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
           <PageTransition>{children}</PageTransition>
         </main>
       </div>

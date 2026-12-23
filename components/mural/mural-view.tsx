@@ -20,7 +20,7 @@ export function MuralView() {
   ];
 
   return (
-    <div className="max-w-3xl xl:max-w-6xl mx-auto w-full px-6 pt-8 pb-6 animate-fade-up">
+    <div className="max-w-3xl xl:max-w-7xl mx-auto w-full px-6 pt-8 pb-6 animate-fade-up">
       <div className="pb-5">
         <h1 style={{
           fontFamily: "var(--font-display)",

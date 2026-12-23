@@ -23,7 +23,7 @@ export function StockView() {
 
   return (
     <>
-      <div className="max-w-2xl xl:max-w-5xl mx-auto w-full px-5 pt-8 pb-24">
+      <div className="max-w-2xl xl:max-w-6xl mx-auto w-full px-5 pt-8 pb-24">
         <header className="animate-fade-up">
           <h1 style={{
             fontFamily: "var(--font-display)",
