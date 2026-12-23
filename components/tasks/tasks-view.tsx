@@ -87,7 +87,7 @@ export function TasksView() {
       <div className="flex flex-col min-h-screen" style={{ background: "transparent" }}>
 
         {/* ── CABEÇALHO ──────────────────────────────────────────────────────── */}
-        <div className="max-w-2xl mx-auto w-full px-4 md:px-6 pt-8 animate-fade-up">
+        <div className="max-w-2xl xl:max-w-3xl mx-auto w-full px-4 md:px-6 pt-8 animate-fade-up">
           <div className="flex items-end justify-between gap-4 pb-4">
             <h1 style={{
               fontFamily: "var(--font-display)",
@@ -149,7 +149,7 @@ export function TasksView() {
         </div>
 
         {/* ── CONTEÚDO ─────────────────────────────────────────────────────── */}
-        <div className="flex-1 max-w-2xl mx-auto w-full px-4 md:px-6 py-4 pb-20 animate-appear delay-1">
+        <div className="flex-1 max-w-2xl xl:max-w-3xl mx-auto w-full px-4 md:px-6 py-4 pb-20 animate-appear delay-1">
 
           {/* Filtros de prioridade */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4" role="group" aria-label="Filtro de prioridade">

@@ -132,7 +132,7 @@ export function CalendarView() {
       <div className="flex flex-col min-h-screen" style={{ background: "transparent" }}>
 
         {/* ── HEADER CREME ───────────────────────────────────────────────────── */}
-        <div className="max-w-2xl mx-auto w-full px-6 pt-8 pb-0 animate-fade-up">
+        <div className="max-w-2xl xl:max-w-3xl mx-auto w-full px-6 pt-8 pb-0 animate-fade-up">
 
             {/* Título + controles */}
             <div className="flex items-end justify-between gap-4 pb-5">
@@ -211,7 +211,7 @@ export function CalendarView() {
           const weekDays = eachDayOfInterval({ start: stripStart, end: addDays(stripStart, 6) });
 
           return (
-            <div className="max-w-2xl mx-auto w-full px-6">
+            <div className="max-w-2xl xl:max-w-3xl mx-auto w-full px-6">
               <div className="card-float overflow-hidden">
                 <div className="grid grid-cols-7">
                   {weekDays.map((day) => {
@@ -293,7 +293,7 @@ export function CalendarView() {
         })()}
 
         {/* ── GRADE ─────────────────────────────────────────────────────────── */}
-        <div className="max-w-2xl mx-auto w-full px-6 py-4 space-y-4 animate-appear delay-1">
+        <div className="max-w-2xl xl:max-w-3xl mx-auto w-full px-6 py-4 space-y-4 animate-appear delay-1">
           <div className="card-float p-2">
           <div className="grid grid-cols-7">
             {WEEKDAYS.map(day => (

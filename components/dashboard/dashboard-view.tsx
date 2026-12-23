@@ -90,7 +90,7 @@ export function DashboardView() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <div className="flex-1 max-w-3xl mx-auto w-full px-4 pt-8 pb-6 space-y-5">
+      <div className="flex-1 max-w-3xl xl:max-w-6xl mx-auto w-full px-4 pt-8 pb-6 space-y-5">
         <FeedHeader feed={feed} loading={isLoading} reducedMotion={reducedMotion} />
 
         <GoalsCard />

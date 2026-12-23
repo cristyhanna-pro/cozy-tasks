@@ -42,7 +42,7 @@ export default function DashboardLayout({
         <TopBar />
 
         {/* Page content — padded bottom on mobile for bottom nav */}
-        <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
+        <main className="pc-zoom flex-1 overflow-y-auto pb-16 md:pb-0">
           <PageTransition>{children}</PageTransition>
         </main>
       </div>

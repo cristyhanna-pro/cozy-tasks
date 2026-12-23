@@ -75,7 +75,7 @@ export function GoalsCard() {
   const windowDays = [addDays(today, -1), addDays(today, -2)].filter((d) => pending.includes(d) || d === openDay);
 
   const goalRows = (day: string, goals: string[]) => (
-    <ul>
+    <ul className="lg:flex lg:flex-wrap lg:gap-x-8">
       {goals.map((goal, i) => {
         const done = checksOn(day).some((c) => c.goal_index === i);
         return (
@@ -89,7 +89,7 @@ export function GoalsCard() {
                 if (!done) navigator.vibrate?.(15);
                 toggle.mutate({ day, goalIndex: i, done: !done });
               }}
-              className="font-ui flex min-h-11 w-full items-center gap-3 text-left text-sm"
+              className="font-ui flex min-h-11 w-full lg:w-auto items-center gap-3 text-left text-sm"
             >
               <span
                 aria-hidden

@@ -9,6 +9,7 @@ import { PhotoDialog } from "@/components/mural/photo-dialog";
 import { pinHeight } from "@/lib/home";
 import type { FeedPhoto } from "@/actions/mural";
 import type { Task } from "@/types/database.types";
+import { useColumnCount } from "@/hooks/use-column-count";
 
 export function FeedHeader({ feed, loading, reducedMotion }: { feed: Task[]; loading: boolean; reducedMotion: boolean }) {
   const total = feed.length;
@@ -69,8 +70,10 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
   // Add-tile state: kept here so the tile stays a plain view of it.
   const [tile, setTile] = useState<TileState>(CLOSED_TILE);
   const inputRef = useRef<HTMLInputElement>(null);
-  const columns: Task[][] = [[], []];
-  feed.forEach((t, i) => columns[i % 2].push(t));
+  const gridRef = useRef<HTMLDivElement>(null);
+  const n = useColumnCount(gridRef);
+  const columns: Task[][] = Array.from({ length: n }, () => []);
+  feed.forEach((t, i) => columns[i % n].push(t));
 
   const pin = (task: Task) => {
     const photo = photos[task.id];
@@ -81,7 +84,8 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
         <div
           className="relative overflow-hidden"
           style={{
-            height: pinHeight(task.id, task.title),
+            // Phone (2 columns) keeps fixed heights; wider columns keep the same portrait shape instead.
+            ...(n > 2 ? { aspectRatio: `180 / ${pinHeight(task.id, task.title)}` } : { height: pinHeight(task.id, task.title) }),
             borderRadius: "16px",
             boxShadow: "var(--shadow-float)",
             background: photo?.color ?? "var(--blue-baby)",
@@ -156,12 +160,12 @@ export function FeedMasonry({ feed, today, photos, completingIds, reducedMotion,
           Seu mural de hoje está vazio
         </p>
       )}
-      <div className="flex gap-2.5">
+      <div ref={gridRef} className="flex gap-2.5">
         {columns.map((col, c) => (
           <div key={c} className="min-w-0 flex-1">
             {col.map(pin)}
-            {/* Always last in the right column: a fixed parent, so adding a task never remounts it (focus stays). */}
-            {c === 1 && <AddTile key="add-tile" tile={tile} setTile={setTile} inputRef={inputRef} onCapture={onCapture} />}
+            {/* Always last in the last column: a fixed parent, so adding a task never remounts it (focus stays). */}
+            {c === n - 1 && <AddTile key="add-tile" tile={tile} setTile={setTile} inputRef={inputRef} onCapture={onCapture} />}
           </div>
         ))}
       </div>

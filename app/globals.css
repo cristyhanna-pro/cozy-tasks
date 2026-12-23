@@ -304,3 +304,8 @@ aside.ardosia-nav > * {
   .bonsai-leaf-2,
   .bonsai-leaf-3 { animation: none; }
 }
+
+/* PC: bigger content on wide screens (many sizes are px, so zoom scales them all alike). The sidebar stays as is. */
+@media (min-width: 1280px) {
+  .pc-zoom { zoom: 1.15; }
+}

@@ -20,7 +20,7 @@ export function MuralView() {
   ];
 
   return (
-    <div className="max-w-3xl mx-auto w-full px-6 pt-8 pb-6 animate-fade-up">
+    <div className="max-w-3xl xl:max-w-6xl mx-auto w-full px-6 pt-8 pb-6 animate-fade-up">
       <div className="pb-5">
         <h1 style={{
           fontFamily: "var(--font-display)",
@@ -83,7 +83,7 @@ export function MuralView() {
             </p>
           )}
 
-          <ul className="columns-2 gap-3 md:columns-3">
+          <ul className="columns-2 gap-3 md:columns-3 xl:columns-4">
             {shown.map((card) => (
               <li key={card.id} className="mb-3 break-inside-avoid p-[3px]">
                 <button

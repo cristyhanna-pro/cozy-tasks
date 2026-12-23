@@ -23,7 +23,7 @@ export function StockView() {
 
   return (
     <>
-      <div className="max-w-2xl mx-auto w-full px-5 pt-8 pb-24">
+      <div className="max-w-2xl xl:max-w-5xl mx-auto w-full px-5 pt-8 pb-24">
         <header className="animate-fade-up">
           <h1 style={{
             fontFamily: "var(--font-display)",
@@ -46,7 +46,7 @@ export function StockView() {
         <ErrorText error={error} />
         <ErrorText error={photoUrlError} />
 
-        <div className="mt-5 grid grid-cols-2 gap-3 animate-appear delay-1">
+        <div className="mt-5 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 animate-appear delay-1">
           {isLoading
             ? [1, 2, 3, 4].map((i) => <div key={i} className="animate-shimmer" style={{ aspectRatio: "3 / 4", borderRadius: "var(--radius-card)" }} />)
             : (
