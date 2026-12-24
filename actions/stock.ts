@@ -73,9 +73,10 @@ async function recordCount(
   item: StockItem,
   type: "acabou" | "contagem",
   real: number,
-  today: string
+  today: string,
+  learn = true
 ): Promise<{ quantity: number; last_counted_on: string; days_per_unit?: number } | { error: string }> {
-  const obs = observedDaysPerUnit(item.quantity, real, item.last_counted_on, today);
+  const obs = learn ? observedDaysPerUnit(item.quantity, real, item.last_counted_on, today) : null;
   const { error } = await ctx.supabase.from("stock_events").insert({
     user_id: ctx.user.id,
     item_id: item.id,
@@ -136,6 +137,7 @@ export async function createStockItem(values: StockItemFormValues, today: string
       quantity: parsed.data.quantity,
       days_per_unit: parsed.data.days_per_unit,
       min_quantity: parsed.data.min_quantity,
+      unit: parsed.data.unit,
       last_counted_on: day.data,
       photo_path: parsed.data.photo_path,
     })
@@ -161,17 +163,30 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
 
   const { quantity, ...rest } = parsed.data;
   if (rest.photo_path !== undefined && !isOwnStockPhotoPath(rest.photo_path, ctx.user.id)) return NO_PHOTO;
+  // A new unit makes the old count and learned pace meaningless (1 un is not 1 kg): both must be given again.
+  const unitChanged = rest.unit !== undefined && rest.unit !== current.unit;
+  if (unitChanged && (quantity === undefined || rest.days_per_unit === undefined)) return INVALID;
   const patch: StockUpdate = {
     ...(rest.name !== undefined && { name: rest.name }),
     ...(rest.category !== undefined && { category: rest.category }),
     ...(rest.min_quantity !== undefined && { min_quantity: rest.min_quantity }),
     ...(rest.days_per_unit !== undefined && { days_per_unit: rest.days_per_unit }),
     ...(rest.photo_path !== undefined && { photo_path: rest.photo_path }),
+    ...(unitChanged && { unit: rest.unit }),
   };
+
+  if (unitChanged) {
+    const { error } = await ctx.supabase
+      .from("stock_events")
+      .update({ observed_days_per_unit: null })
+      .eq("item_id", id)
+      .eq("user_id", ctx.user.id);
+    if (error) return { error: error.message };
+  }
 
   // The UI sends quantity only when the user changed the displayed estimate, so any given quantity is a real count.
   if (quantity !== undefined) {
-    const counted = await recordCount(ctx, current, "contagem", quantity, day.data);
+    const counted = await recordCount(ctx, current, "contagem", quantity, day.data, !unitChanged);
     if ("error" in counted) return counted;
     // Manual days_per_unit wins over the freshly learned one.
     Object.assign(patch, { ...counted, ...(rest.days_per_unit !== undefined && { days_per_unit: rest.days_per_unit }) });

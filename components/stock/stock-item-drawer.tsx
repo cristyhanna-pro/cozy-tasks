@@ -13,16 +13,34 @@ import {
   useUpdateStockItem,
 } from "@/hooks/use-stock";
 import { uploadStockPhoto } from "@/hooks/use-stock-photos";
-import { localToday, remainingUnits, stockStatus, type StockStatus } from "@/lib/stock";
+import {
+  formatNumber,
+  formatQty,
+  levelQuantity,
+  localToday,
+  openLevel,
+  parseQty,
+  remainingUnits,
+  stockStatus,
+  type OpenLevel,
+  type StockStatus,
+} from "@/lib/stock";
 import { actionButton, iconButton, monoLabel, numberInput, ErrorText, daysLabel } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
 import type { StockItem, StockEvent } from "@/types/database.types";
 
-const EVENT_LABEL: Record<StockEvent["type"], (n: number) => string> = {
+const EVENT_LABEL: Record<StockEvent["type"], (n: string) => string> = {
   compra:   (n) => `Comprou ${n}`,
   acabou:   () => "Acabou",
   contagem: (n) => `Contou ${n}`,
 };
+
+const LEVELS: { value: OpenLevel; label: string }[] = [
+  { value: "cheio", label: "Cheio" },
+  { value: "metade", label: "Metade" },
+  { value: "quase", label: "Quase no fim" },
+  { value: "acabou", label: "Acabou" },
+];
 
 const STATUS: Record<StockStatus, { label: string; color: string }> = {
   ok:       { label: "OK",       color: "var(--blue)" },
@@ -40,7 +58,10 @@ interface StockItemDrawerProps {
 
 export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit }: StockItemDrawerProps) {
   const today = localToday();
-  const shown = remainingUnits(item, today);
+  const unit = item.unit ?? "un"; // rows read before the unit migration
+  const remaining = remainingUnits(item, today);
+  const level = openLevel(remaining);
+  const shown = formatQty(remaining, unit);
   const status = STATUS[stockStatus(item, today)];
   const [qty, setQty] = useState(String(shown));
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -60,19 +81,30 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
   const [prevShown, setPrevShown] = useState(shown);
   if (prevShown !== shown) {
     setPrevShown(shown);
-    setQty(String(shown));
+    setQty(shown);
   }
 
-  const qtyN = Number(qty);
-  const changed = qty !== "" && Number.isInteger(qtyN) && qtyN >= 0 && qtyN !== shown;
+  const qtyN = parseQty(qty);
+  const changed = Number.isFinite(qtyN) && qtyN >= 0 && qtyN !== parseQty(shown);
   const learned = events.some((e) => e.observed_days_per_unit !== null);
-  const boughtN = Number(bought);
-  const boughtValid = Number.isInteger(boughtN) && boughtN >= 1;
+  const boughtN = parseQty(bought);
+  const boughtValid = Number.isFinite(boughtN) && boughtN > 0;
   const savingPhoto = uploading || update.isPending;
 
   function saveCount() {
     // Only a real change is a count: an unchanged value would record a fake "contagem" and skew the learned duration.
     if (changed && !count.isPending) count.mutate({ id: item.id, quantity: qtyN });
+  }
+
+  function pickLevel(next: OpenLevel) {
+    if (next === level || count.isPending) return; // same level is not a count
+    const q = levelQuantity(remaining, next);
+    if (q === 0) {
+      empty.reset();
+      setMode("empty"); // the last one ran out: same confirm as "Acabou"
+      return;
+    }
+    count.mutate({ id: item.id, quantity: q });
   }
 
   function confirmBuy() {
@@ -185,13 +217,11 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
               </span>
               {mode === "buy" ? (
                 <>
-                  <label htmlFor={`buy-${item.id}`} style={{ ...monoLabel, color: "var(--ink-2)" }}>Quantos?</label>
+                  <label htmlFor={`buy-${item.id}`} style={{ ...monoLabel, color: "var(--ink-2)" }}>{unit === "un" ? "Quantos?" : `Quantos ${unit}?`}</label>
                   <input
                     id={`buy-${item.id}`}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    step={1}
+                    type="text"
+                    inputMode="decimal"
                     value={bought}
                     onChange={(e) => setBought(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && confirmBuy()}
@@ -226,26 +256,46 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
                   <button onClick={() => { restock.reset(); setMode("buy"); }} aria-label={`Comprei ${item.name}`} style={actionButton}>
                     Comprei
                   </button>
-                  <button onClick={() => { empty.reset(); setMode("empty"); }} aria-label={`${item.name} acabou`} style={actionButton}>
-                    Acabou
-                  </button>
+                  {unit !== "un" && (
+                    <button onClick={() => { empty.reset(); setMode("empty"); }} aria-label={`${item.name} acabou`} style={actionButton}>
+                      Acabou
+                    </button>
+                  )}
                 </>
               )}
             </div>
             <ErrorText error={restock.error ?? empty.error} />
           </div>
 
+          {unit === "un" && (
+            <div>
+              <p style={{ ...monoLabel, color: "var(--ink-2)", marginBottom: "6px" }}>Nível da que está aberta</p>
+              <div role="radiogroup" aria-label="Nível" className="flex flex-wrap gap-2">
+                {LEVELS.map((l) => (
+                  <button
+                    key={l.value}
+                    role="radio"
+                    aria-checked={level === l.value}
+                    onClick={() => pickLevel(l.value)}
+                    disabled={count.isPending}
+                    style={{ ...actionButton, ...(level === l.value && { background: "var(--blue-deep)", color: "white" }) }}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div>
             <label htmlFor="stock-count" style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
-              Quantidade atual
+              Quantidade atual ({unit})
             </label>
             <div className="flex items-center gap-2">
               <input
                 id="stock-count"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={1}
+                type="text"
+                inputMode="decimal"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && saveCount()}
@@ -285,7 +335,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
                   className="flex items-center justify-between py-2"
                   style={{ borderBottom: "1px solid var(--divider)", fontFamily: "var(--font-body)", fontSize: "14px", color: "var(--ink)" }}
                 >
-                  <span>{EVENT_LABEL[e.type](e.quantity)}</span>
+                  <span>{EVENT_LABEL[e.type](`${formatNumber(e.quantity)} ${unit}`)}</span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ink-3)" }}>
                     {format(parseISO(e.occurred_on), "dd/MM")}
                   </span>

@@ -4,33 +4,54 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useCreateStockItem, useUpdateStockItem } from "@/hooks/use-stock";
 import { uploadStockPhoto, useStockPhotoUrls } from "@/hooks/use-stock-photos";
-import { localToday, remainingUnits } from "@/lib/stock";
+import { formatQty, localToday, parseQty, remainingUnits } from "@/lib/stock";
 import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/stock";
 import { actionButton, iconButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
-import type { StockItem } from "@/types/database.types";
+import type { StockItem, StockUnit } from "@/types/database.types";
 
-type Field = Exclude<keyof StockItemFormValues, "photo_path">;
+type Field = Exclude<keyof StockItemFormValues, "photo_path" | "unit">;
+type FieldDef = { key: Field; label: string; hint?: string; numeric?: boolean };
 
-const FIELDS: { key: Field; label: string; hint?: string; numeric?: boolean; min?: number }[] = [
-  { key: "name", label: "Nome" },
-  { key: "category", label: "Categoria" },
-  { key: "quantity", label: "Quantas você tem agora?", numeric: true, min: 0 },
-  {
-    key: "days_per_unit",
-    label: "Quanto tempo dura 1 unidade? (dias)",
-    hint: "Ex.: um pacote de café dura 10 dias → escreva 10. O app aprende com o tempo.",
-    numeric: true,
-    min: 1,
-  },
-  {
-    key: "min_quantity",
-    label: "Me avise quando restarem…",
-    hint: "Ex.: 2 → avisamos quando sobrarem 2.",
-    numeric: true,
-    min: 0,
-  },
+const UNITS: { value: StockUnit; label: string }[] = [
+  { value: "un", label: "Unidade" },
+  { value: "kg", label: "Kg" },
+  { value: "L", label: "Litro" },
 ];
+
+const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; dpuHint: string; minHint: string; qtyHint?: string }> = {
+  un: {
+    qty: "Quantas você tem agora?",
+    one: "1 unidade",
+    dpuHint: "Ex.: um pacote de café dura 10 dias → escreva 10. O app aprende com o tempo.",
+    minHint: "Ex.: 2 → avisamos quando sobrarem 2. Se você só tem 1 (ex.: pasta de dente), use 0,25 para avisar quando estiver quase no fim.",
+  },
+  kg: {
+    qty: "Quantos kg você tem agora?",
+    one: "1 kg",
+    dpuHint: "Ex.: 1 kg de carne dura 5 dias → escreva 5. O app aprende com o tempo.",
+    minHint: "Ex.: 0,5 → avisamos quando sobrar meio kg.",
+    qtyHint: "Pode usar vírgula: 1,5 = um quilo e meio.",
+  },
+  L: {
+    qty: "Quantos litros você tem agora?",
+    one: "1 litro",
+    dpuHint: "Ex.: 1 litro de soro dura 20 dias → escreva 20. O app aprende com o tempo.",
+    minHint: "Ex.: 0,5 → avisamos quando sobrar meio litro.",
+    qtyHint: "Pode usar vírgula: 0,5 = meio litro.",
+  },
+};
+
+function fieldsFor(unit: StockUnit): FieldDef[] {
+  const t = UNIT_TEXT[unit];
+  return [
+    { key: "name", label: "Nome" },
+    { key: "category", label: "Categoria" },
+    { key: "quantity", label: t.qty, hint: t.qtyHint, numeric: true },
+    { key: "days_per_unit", label: `Quanto tempo dura ${t.one}? (dias)`, hint: t.dpuHint, numeric: true },
+    { key: "min_quantity", label: "Me avise quando restarem…", hint: t.minHint, numeric: true },
+  ];
+}
 
 const inputStyle: React.CSSProperties = {
   width: "100%",
@@ -53,15 +74,19 @@ interface StockItemFormProps {
 export function StockItemForm({ item, onClose }: StockItemFormProps) {
   const create = useCreateStockItem();
   const update = useUpdateStockItem();
-  // Edit shows the estimated remaining units as the current quantity.
+  const startUnit: StockUnit = item?.unit ?? "un";
+  // Edit shows the estimated remaining amount as the current quantity.
   const [initial] = useState<Record<Field, string>>(() => ({
     name: item?.name ?? "",
     category: item?.category ?? "",
-    quantity: item ? String(remainingUnits(item, localToday())) : "",
+    quantity: item ? formatQty(remainingUnits(item, localToday()), startUnit) : "",
     days_per_unit: item ? String(item.days_per_unit) : "",
-    min_quantity: item ? String(item.min_quantity) : "2",
+    min_quantity: item ? formatQty(item.min_quantity, "kg") : "2",
   }));
   const [values, setValues] = useState(initial);
+  const [unit, setUnit] = useState<StockUnit>(startUnit);
+  const unitChanged = !!item && unit !== startUnit;
+  const fields = fieldsFor(unit);
   const [invalid, setInvalid] = useState<string | null>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [resizing, setResizing] = useState(false);
@@ -74,17 +99,17 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || (!item && !photo)) return;
-    const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
     const parsed = stockItemSchema.omit({ photo_path: true }).safeParse({
       name: values.name.trim(),
       category: values.category.trim() || undefined,
-      quantity: num(values.quantity),
-      days_per_unit: num(values.days_per_unit),
-      min_quantity: num(values.min_quantity),
+      quantity: parseQty(values.quantity),
+      days_per_unit: parseQty(values.days_per_unit),
+      min_quantity: parseQty(values.min_quantity),
+      unit,
     });
     if (!parsed.success) {
       const bad = new Set(parsed.error.issues.map((i) => i.path[0]));
-      setInvalid(`Verifique: ${FIELDS.filter((f) => bad.has(f.key)).map((f) => f.label).join(", ")}`);
+      setInvalid(`Verifique: ${fields.filter((f) => bad.has(f.key)).map((f) => f.label).join(", ")}`);
       return;
     }
     setInvalid(null);
@@ -109,14 +134,42 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
       return;
     }
     // Send only what the user changed: an unchanged quantity would record a fake "contagem".
-    // Compare parsed values, so "05" against a displayed "5" is not a change.
+    // Compare parsed values, so "05" or "1,5" against a displayed "5" or "1,5" is not a change.
+    // A new unit always resends quantity and duration: the action requires both.
+    const isChange = (f: FieldDef) =>
+      (unitChanged && (f.key === "quantity" || f.key === "days_per_unit")) ||
+      (f.numeric ? parsed.data[f.key] !== parseQty(initial[f.key]) : String(parsed.data[f.key] ?? "") !== initial[f.key]);
     const changed = Object.fromEntries(
-      FIELDS.filter((f) => String(parsed.data[f.key] ?? "") !== initial[f.key]).map((f) => [f.key, parsed.data[f.key] ?? ""])
+      fields.filter(isChange).map((f) => [f.key, parsed.data[f.key] ?? ""])
     ) as Partial<StockItemFormValues>;
+    if (unitChanged) changed.unit = unit;
     if (photo_path) changed.photo_path = photo_path;
     if (Object.keys(changed).length === 0) return onClose();
     update.mutate({ id: item.id, data: changed }, { onSuccess: onClose });
   }
+
+  const renderField = (f: FieldDef) => (
+    <div key={f.key}>
+      <label htmlFor={`stock-${f.key}`} style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
+        {f.label}
+      </label>
+      <input
+        id={`stock-${f.key}`}
+        type="text"
+        inputMode={f.key === "days_per_unit" ? "numeric" : f.numeric ? "decimal" : undefined}
+        value={values[f.key]}
+        onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+        placeholder={f.key === "category" ? "Opcional" : undefined}
+        aria-describedby={f.hint ? `stock-${f.key}-hint` : undefined}
+        style={inputStyle}
+      />
+      {f.hint && (
+        <p id={`stock-${f.key}-hint`} style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-3)", marginTop: "4px" }}>
+          {f.hint}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <div
@@ -150,30 +203,35 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
             />
             <ErrorText error={photoUrlError} />
           </div>
-          {FIELDS.map((f) => (
-            <div key={f.key}>
-              <label htmlFor={`stock-${f.key}`} style={{ ...monoLabel, color: "var(--ink-2)", display: "block", marginBottom: "6px" }}>
-                {f.label}
-              </label>
-              <input
-                id={`stock-${f.key}`}
-                type={f.numeric ? "number" : "text"}
-                inputMode={f.numeric ? "numeric" : undefined}
-                min={f.min}
-                step={f.numeric ? 1 : undefined}
-                value={values[f.key]}
-                onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-                placeholder={f.key === "category" ? "Opcional" : undefined}
-                aria-describedby={f.hint ? `stock-${f.key}-hint` : undefined}
-                style={inputStyle}
-              />
-              {f.hint && (
-                <p id={`stock-${f.key}-hint`} style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-3)", marginTop: "4px" }}>
-                  {f.hint}
-                </p>
-              )}
+          {fields.slice(0, 2).map(renderField)}
+          <div>
+            <p style={{ ...monoLabel, color: "var(--ink-2)", marginBottom: "6px" }}>Como você mede?</p>
+            <div role="radiogroup" aria-label="Medida" className="flex gap-2">
+              {UNITS.map((u) => (
+                <button
+                  key={u.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={unit === u.value}
+                  onClick={() => {
+                    if (u.value === unit) return;
+                    // A different unit invalidates the typed amount and duration on edit.
+                    if (item) setValues((v) => ({ ...v, quantity: u.value === startUnit ? initial.quantity : "", days_per_unit: u.value === startUnit ? initial.days_per_unit : "" }));
+                    setUnit(u.value);
+                  }}
+                  style={{ ...actionButton, ...(unit === u.value && { background: "var(--blue-deep)", color: "white" }) }}
+                >
+                  {u.label}
+                </button>
+              ))}
             </div>
-          ))}
+            {unitChanged && (
+              <p style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-3)", marginTop: "4px" }}>
+                Trocou a medida: preencha a quantidade e a duração de novo.
+              </p>
+            )}
+          </div>
+          {fields.slice(2).map(renderField)}
           {invalid && (
             <p role="alert" style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--late)" }}>{invalid}</p>
           )}

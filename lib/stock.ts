@@ -88,7 +88,7 @@ export function formatQty(n: number, unit: StockUnit): string {
 }
 
 export type OpenLevel = "cheio" | "metade" | "quase" | "acabou";
-const LEVEL_FRACTION = { cheio: 1, metade: 0.5, quase: 0.15 } as const;
+const LEVEL_FRACTION = { cheio: 1, metade: 0.5, quase: 0.15, acabou: 0 } as const;
 
 /** Level of the unit in use: the fraction left of the last, opened unit. */
 export function openLevel(remaining: number): OpenLevel {
@@ -98,8 +98,8 @@ export function openLevel(remaining: number): OpenLevel {
   return f > 0.75 ? "cheio" : f > 0.35 ? "metade" : "quase";
 }
 
-/** New quantity for a level chip: closed units stay, the opened one becomes the chosen fraction. */
-export function levelQuantity(remaining: number, level: Exclude<OpenLevel, "acabou">): number {
+/** New quantity for a level chip: closed units stay, the opened one becomes the chosen fraction ("acabou" = gone). */
+export function levelQuantity(remaining: number, level: OpenLevel): number {
   const closed = Math.max(0, Math.ceil(round3(remaining)) - 1);
   return round3(closed + LEVEL_FRACTION[level]);
 }

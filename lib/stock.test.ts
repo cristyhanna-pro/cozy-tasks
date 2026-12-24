@@ -49,6 +49,8 @@ describe("stock math", () => {
     expect(s.levelQuantity(3, "quase")).toBe(2.15);
     expect(s.levelQuantity(0, "quase")).toBe(0.15);
     expect(s.levelQuantity(0, "cheio")).toBe(1);
+    expect(s.levelQuantity(2.4, "acabou")).toBe(2);
+    expect(s.levelQuantity(0.15, "acabou")).toBe(0);
   });
   it("predictedEmptyDate and daysUntilEmpty", () => {
     expect(s.predictedEmptyDate(base)).toBe("2026-12-22");

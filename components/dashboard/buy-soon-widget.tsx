@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useStock } from "@/hooks/use-stock";
-import { localToday, stockStatus, remainingUnits, daysUntilEmpty } from "@/lib/stock";
+import { localToday, stockStatus, remainingUnits, daysUntilEmpty, formatQty } from "@/lib/stock";
 import { daysLabel } from "@/components/stock/stock-ui";
 
 const mono = {
@@ -47,7 +47,7 @@ export function BuySoonWidget() {
               borderTop: i ? "1px solid var(--divider)" : undefined,
             }}
           >
-            {item.name} · {remainingUnits(item, today)} un ·{" "}
+            {item.name} · {formatQty(remainingUnits(item, today), item.unit ?? "un")} {item.unit ?? "un"} ·{" "}
             <span style={{ color: "var(--ink-3)" }}>
               {days === 0 ? "acabou" : `acaba em ${daysLabel(days)}`}
             </span>
