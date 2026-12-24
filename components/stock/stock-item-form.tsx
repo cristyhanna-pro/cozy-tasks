@@ -24,7 +24,7 @@ const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; dpuHint: string; 
     qty: "Quantas você tem agora?",
     one: "1 unidade",
     dpuHint: "Ex.: um pacote de café dura 10 dias → escreva 10. O app aprende com o tempo.",
-    minHint: "Ex.: 2 → avisamos quando sobrarem 2. Se você só tem 1 (ex.: pasta de dente), use 0,25 para avisar quando estiver quase no fim.",
+    minHint: "Ex.: 2 → avisamos quando sobrarem 2. A última quase no fim sempre avisa.",
   },
   kg: {
     qty: "Quantos kg você tem agora?",

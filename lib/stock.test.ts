@@ -16,6 +16,14 @@ describe("stock math", () => {
     expect(s.stockStatus(base, "2026-12-21")).toBe("acabando");
     expect(s.stockStatus(base, "2026-12-22")).toBe("acabou");
   });
+  it("last unit quase no fim warns even with min 0; kg does not", () => {
+    const tube = { ...base, quantity: 0.15, min_quantity: 0, unit: "un" as const };
+    expect(s.stockStatus(tube, "2026-12-01")).toBe("acabando");
+    expect(s.needsBuyTask(tube, "2026-12-01")).toBe(true);
+    expect(s.stockStatus({ ...tube, quantity: 0.5 }, "2026-12-01")).toBe("ok");
+    expect(s.stockStatus({ ...tube, quantity: 1.15 }, "2026-12-01")).toBe("ok");
+    expect(s.stockStatus({ ...tube, unit: "kg" as const }, "2026-12-01")).toBe("ok");
+  });
   it("decimal kg drains smoothly", () => {
     const meat = { ...base, quantity: 1.5, days_per_unit: 10, min_quantity: 0.5 };
     expect(s.remainingUnits(meat, "2026-12-04")).toBeCloseTo(1.2);

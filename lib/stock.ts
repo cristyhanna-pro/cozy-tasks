@@ -8,12 +8,15 @@ export type StockCalcInput = {
   last_counted_on: string;
   buy_task_id: string | null;
   last_notified_on: string | null;
+  unit?: StockUnit;
 };
 export type StockStatus = "ok" | "acabando" | "acabou";
 
 const fmt = (d: Date) => format(d, "yyyy-MM-dd");
 // Strip float noise (3 - 7/7 must be exactly 2) before ceil/compare.
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
+// Opened unit at or below this fraction is "quase no fim".
+const QUASE_MAX = 0.35;
 const daysBetween = (from: string, to: string) => differenceInCalendarDays(parseISO(to), parseISO(from));
 
 /** Continuous use: kg and partly used units drain smoothly. Whole-unit items hit each status on the same day as before. */
@@ -33,7 +36,9 @@ export function daysUntilEmpty(item: StockCalcInput, today: string): number {
 export function stockStatus(item: StockCalcInput, today: string): StockStatus {
   const r = round3(remainingUnits(item, today));
   if (r === 0) return "acabou";
-  return r <= item.min_quantity ? "acabando" : "ok";
+  // The last unit "quase no fim" always warns, even with a 0 threshold: that is what the level chip says.
+  const lastAlmostGone = (item.unit ?? "un") === "un" && r <= QUASE_MAX;
+  return r <= item.min_quantity || lastAlmostGone ? "acabando" : "ok";
 }
 
 export function needsBuyTask(item: StockCalcInput, today: string): boolean {
@@ -95,7 +100,7 @@ export function openLevel(remaining: number): OpenLevel {
   const r = round3(remaining);
   if (r <= 0) return "acabou";
   const f = r - (Math.ceil(r) - 1);
-  return f > 0.75 ? "cheio" : f > 0.35 ? "metade" : "quase";
+  return f > 0.75 ? "cheio" : f > QUASE_MAX ? "metade" : "quase";
 }
 
 /** New quantity for a level chip: closed units stay, the opened one becomes the chosen fraction ("acabou" = gone). */
