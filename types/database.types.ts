@@ -299,6 +299,7 @@ export type Database = {
           photo_path: string | null;
           emoji: string | null;
           unit: StockUnit;
+          price: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -316,6 +317,7 @@ export type Database = {
           photo_path?: string | null;
           emoji?: string | null;
           unit?: StockUnit;
+          price?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -331,6 +333,7 @@ export type Database = {
           photo_path?: string | null;
           emoji?: string | null;
           unit?: StockUnit;
+          price?: number | null;
           updated_at?: string;
         };
         Relationships: [];

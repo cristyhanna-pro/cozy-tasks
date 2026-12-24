@@ -7,6 +7,7 @@ const baseSchema = z.object({
   days_per_unit: z.number().int().min(1),
   min_quantity: z.number().min(0).max(1_000_000),
   unit: z.enum(["un", "kg", "L"]),
+  price: z.number().min(0).max(1_000_000).nullable().optional(),
   photo_path: z.string().min(1),
 });
 

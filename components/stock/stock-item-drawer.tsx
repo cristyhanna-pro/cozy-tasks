@@ -14,8 +14,10 @@ import {
 } from "@/hooks/use-stock";
 import { uploadStockPhoto } from "@/hooks/use-stock-photos";
 import {
+  formatBRL,
   formatNumber,
   formatQty,
+  monthlyCost,
   levelQuantity,
   localToday,
   openLevel,
@@ -62,6 +64,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
   const remaining = remainingUnits(item, today);
   const level = openLevel(remaining);
   const shown = formatQty(remaining, unit);
+  const cost = monthlyCost(item);
   const status = STATUS[stockStatus(item, today)];
   const [qty, setQty] = useState(String(shown));
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -315,6 +318,11 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
             {learned && (
               <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "var(--ink-2)", marginTop: "10px" }}>
                 duração aprendida: {daysLabel(item.days_per_unit)}
+              </p>
+            )}
+            {cost !== null && (
+              <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "var(--ink-2)", marginTop: "6px" }}>
+                ≈ {formatBRL(cost)} por mês
               </p>
             )}
           </div>

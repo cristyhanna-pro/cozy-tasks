@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { useStock } from "@/hooks/use-stock";
 import { useStockPhotoUrls } from "@/hooks/use-stock-photos";
-import { localToday, stockStatus, daysUntilEmpty } from "@/lib/stock";
+import { localToday, stockStatus, daysUntilEmpty, formatBRL, stockMonthlyTotal } from "@/lib/stock";
 import { StockItemDrawer } from "@/components/stock/stock-item-drawer";
 import { StockItemForm } from "@/components/stock/stock-item-form";
 import { ErrorText, daysLabel } from "@/components/stock/stock-ui";
@@ -19,6 +19,7 @@ export function StockView() {
   const drawerItem = items.find((i) => i.id === drawerId) ?? null;
   const today = localToday();
   const endingThisWeek = items.filter((i) => stockStatus(i, today) !== "acabou" && daysUntilEmpty(i, today) <= 7).length;
+  const spend = stockMonthlyTotal(items);
   const urlOf = (i: StockItem) => (i.photo_path ? photoUrls[i.photo_path] ?? null : null);
 
   return (
@@ -39,6 +40,9 @@ export function StockView() {
           {!isLoading && !error && (
             <p className="font-ui mt-1 text-sm" style={{ color: "var(--ink-3)" }}>
               {endingThisWeek} acabando esta semana
+              {spend.missing < items.length && (
+                <> · ≈ {formatBRL(spend.total)} por mês{spend.missing > 0 && ` · ${spend.missing} sem preço`}</>
+              )}
             </p>
           )}
         </header>

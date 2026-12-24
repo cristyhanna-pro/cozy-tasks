@@ -138,6 +138,7 @@ export async function createStockItem(values: StockItemFormValues, today: string
       days_per_unit: parsed.data.days_per_unit,
       min_quantity: parsed.data.min_quantity,
       unit: parsed.data.unit,
+      price: parsed.data.price ?? null,
       last_counted_on: day.data,
       photo_path: parsed.data.photo_path,
     })
@@ -173,6 +174,8 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
     ...(rest.days_per_unit !== undefined && { days_per_unit: rest.days_per_unit }),
     ...(rest.photo_path !== undefined && { photo_path: rest.photo_path }),
     ...(unitChanged && { unit: rest.unit }),
+    // R$ per un is not R$ per kg: a new unit drops the old price unless a new one comes with it.
+    ...(rest.price !== undefined ? { price: rest.price } : unitChanged && { price: null }),
   };
 
 

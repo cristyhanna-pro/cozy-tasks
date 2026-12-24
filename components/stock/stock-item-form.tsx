@@ -19,14 +19,16 @@ const UNITS: { value: StockUnit; label: string }[] = [
   { value: "L", label: "Litro" },
 ];
 
-const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; dpuHint: string; minHint: string; qtyHint?: string }> = {
+const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; price: string; dpuHint: string; minHint: string; qtyHint?: string }> = {
   un: {
+    price: "Preço de 1 unidade ou pacote (R$)",
     qty: "Quantas você tem agora?",
     one: "1 unidade",
     dpuHint: "Ex.: um pacote de café dura 10 dias → escreva 10. O app aprende com o tempo.",
     minHint: "Ex.: 2 → avisamos quando sobrarem 2. A última quase no fim sempre avisa.",
   },
   kg: {
+    price: "Preço do kg (R$)",
     qty: "Quantos kg você tem agora?",
     one: "1 kg",
     dpuHint: "Ex.: 1 kg de carne dura 5 dias → escreva 5. O app aprende com o tempo.",
@@ -34,6 +36,7 @@ const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; dpuHint: string; 
     qtyHint: "Pode usar vírgula: 1,5 = um quilo e meio.",
   },
   L: {
+    price: "Preço do litro (R$)",
     qty: "Quantos litros você tem agora?",
     one: "1 litro",
     dpuHint: "Ex.: 1 litro de soro dura 20 dias → escreva 20. O app aprende com o tempo.",
@@ -41,6 +44,9 @@ const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; dpuHint: string; 
     qtyHint: "Pode usar vírgula: 0,5 = meio litro.",
   },
 };
+
+/** Blank is "no value" (only price may be blank; the others then fail validation). */
+const optionalNum = (v: string) => (v.trim() === "" ? null : parseQty(v));
 
 const defaultMin = (unit: StockUnit) => (unit === "un" ? "2" : "0,5");
 
@@ -52,6 +58,7 @@ function fieldsFor(unit: StockUnit): FieldDef[] {
     { key: "quantity", label: t.qty, hint: t.qtyHint, numeric: true },
     { key: "days_per_unit", label: `Quanto tempo dura ${t.one}? (dias)`, hint: t.dpuHint, numeric: true },
     { key: "min_quantity", label: "Me avise quando restarem…", hint: t.minHint, numeric: true },
+    { key: "price", label: t.price, hint: "Opcional. Serve para estimar quanto você gasta por mês.", numeric: true },
   ];
 }
 
@@ -84,6 +91,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     quantity: item ? formatQty(remainingUnits(item, localToday()), startUnit) : "",
     days_per_unit: item ? String(item.days_per_unit) : "",
     min_quantity: item ? formatNumber(item.min_quantity) : "2",
+    price: item?.price != null ? formatNumber(item.price) : "",
   }));
   const [values, setValues] = useState(initial);
   const [unit, setUnit] = useState<StockUnit>(startUnit);
@@ -107,6 +115,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
       quantity: parseQty(values.quantity),
       days_per_unit: parseQty(values.days_per_unit),
       min_quantity: parseQty(values.min_quantity),
+      price: optionalNum(values.price),
       unit,
     });
     if (!parsed.success) {
@@ -140,9 +149,10 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     // A new unit always resends quantity and duration: the action requires both.
     const isChange = (f: FieldDef) =>
       (unitChanged && f.key !== "name" && f.key !== "category") ||
-      (f.numeric ? parsed.data[f.key] !== parseQty(initial[f.key]) : String(parsed.data[f.key] ?? "") !== initial[f.key]);
+      (f.numeric ? (parsed.data[f.key] ?? null) !== optionalNum(initial[f.key]) : String(parsed.data[f.key] ?? "") !== initial[f.key]);
     const changed = Object.fromEntries(
-      fields.filter(isChange).map((f) => [f.key, parsed.data[f.key] ?? ""])
+      // A blank price is sent as null, which clears it.
+      fields.filter(isChange).map((f) => [f.key, f.key === "price" ? parsed.data.price ?? null : parsed.data[f.key] ?? ""])
     ) as Partial<StockItemFormValues>;
     if (unitChanged) changed.unit = unit;
     if (photo_path) changed.photo_path = photo_path;
@@ -224,6 +234,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
                         quantity: back ? initial.quantity : "",
                         days_per_unit: back ? initial.days_per_unit : "",
                         min_quantity: back ? initial.min_quantity : "",
+                        price: back ? initial.price : "",
                       }));
                     } else {
                       // New item: swap the untouched default threshold (2 un would make 1,5 kg "acabando" at once).
@@ -239,7 +250,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
             </div>
             {unitChanged && (
               <p style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-3)", marginTop: "4px" }}>
-                Trocou a medida: preencha quantidade, duração e aviso de novo.
+                Trocou a medida: preencha quantidade, duração e aviso de novo (o preço também, se quiser).
               </p>
             )}
           </div>

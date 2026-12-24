@@ -108,3 +108,27 @@ export function levelQuantity(remaining: number, level: OpenLevel): number {
   const closed = Math.max(0, Math.ceil(round3(remaining)) - 1);
   return round3(closed + LEVEL_FRACTION[level]);
 }
+
+type Priced = { price: number | null; days_per_unit: number };
+
+/** Estimated spend per 30 days: price per unit (un, kg or L) times units used. Null without a price. */
+export function monthlyCost(item: Priced): number | null {
+  return item.price === null ? null : (item.price * 30) / item.days_per_unit;
+}
+
+/** Sum for items with a price; missing counts the ones without, so the total is not read as complete. */
+export function stockMonthlyTotal(items: Priced[]): { total: number; missing: number } {
+  let total = 0;
+  let missing = 0;
+  for (const i of items) {
+    const c = monthlyCost(i);
+    if (c === null) missing++;
+    else total += c;
+  }
+  return { total, missing };
+}
+
+/** Whole reais: it is an estimate. */
+export function formatBRL(n: number): string {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0, minimumFractionDigits: 0 });
+}

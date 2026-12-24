@@ -22,6 +22,13 @@ describe("stock schemas", () => {
     expect(stockItemSchema.safeParse({ name: "x", quantity: 1, days_per_unit: 3, photo_path: "u/p.jpg", unit: "g" }).success).toBe(false);
     expect(stockItemUpdateSchema.safeParse({ unit: "kg" }).success).toBe(true);
   });
+  it("price is optional, nullable and not negative", () => {
+    const base = { name: "x", quantity: 1, days_per_unit: 3, photo_path: "u/p.jpg" };
+    expect(stockItemSchema.parse(base).price).toBeUndefined();
+    expect(stockItemSchema.parse({ ...base, price: 45.9 }).price).toBe(45.9);
+    expect(stockItemUpdateSchema.parse({ price: null }).price).toBeNull();
+    expect(stockItemSchema.safeParse({ ...base, price: -1 }).success).toBe(false);
+  });
   it("bought must be positive, decimals allowed", () => {
     expect(boughtSchema.safeParse(0.5).success).toBe(true);
     expect(boughtSchema.safeParse(0).success).toBe(false);

@@ -40,6 +40,7 @@ describe("stock math", () => {
     expect(s.formatNumber(0.15)).toBe("0,15");
     expect(s.parseQty(s.formatNumber(1000))).toBe(1000);
     expect(s.parseQty("1,5")).toBe(1.5);
+    expect(s.parseQty("45,90")).toBe(45.9);
     expect(s.parseQty(" 2 ")).toBe(2);
     expect(s.parseQty("")).toBeNaN();
     expect(s.parseQty("abc")).toBeNaN();
@@ -101,6 +102,18 @@ describe("stock math", () => {
   it("todayInSaoPaulo uses UTC-3", () => {
     expect(s.todayInSaoPaulo(new Date("2026-12-21T02:30:00Z"))).toBe("2026-12-20");
     expect(s.todayInSaoPaulo(new Date("2026-12-21T12:00:00Z"))).toBe("2026-12-21");
+  });
+  it("monthlyCost and the stock total", () => {
+    expect(s.monthlyCost({ price: 45, days_per_unit: 5 })).toBe(270);
+    expect(s.monthlyCost({ price: null, days_per_unit: 5 })).toBeNull();
+    expect(s.monthlyCost({ price: 0, days_per_unit: 5 })).toBe(0);
+    expect(s.stockMonthlyTotal([
+      { price: 45, days_per_unit: 5 },
+      { price: 12, days_per_unit: 30 },
+      { price: null, days_per_unit: 7 },
+    ])).toEqual({ total: 282, missing: 1 });
+    expect(s.formatBRL(269.6).replace(/\s/g, " ")).toBe("R$ 270");
+    expect(s.formatBRL(1234.4).replace(/\s/g, " ")).toBe("R$ 1.234");
   });
   it("pushBody", () => {
     expect(s.pushBody(["Café"])).toBe("Café");
