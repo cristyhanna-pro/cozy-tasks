@@ -41,6 +41,12 @@ describe("stock math", () => {
     expect(s.parseQty(s.formatNumber(1000))).toBe(1000);
     expect(s.parseQty("1,5")).toBe(1.5);
     expect(s.parseQty("45,90")).toBe(45.9);
+    expect(s.parsePrice("45,90")).toBe(45.9);
+    expect(s.parsePrice("45.9")).toBe(45.9);
+    expect(s.parsePrice("1.200")).toBe(1200);
+    expect(s.parsePrice("1.200,50")).toBe(1200.5);
+    expect(s.parsePrice("R$ 12,00")).toBe(12);
+    expect(s.parsePrice("")).toBeNaN();
     expect(s.parseQty(" 2 ")).toBe(2);
     expect(s.parseQty("")).toBeNaN();
     expect(s.parseQty("abc")).toBeNaN();

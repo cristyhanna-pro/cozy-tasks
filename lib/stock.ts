@@ -83,6 +83,13 @@ export function parseQty(v: string): number {
   return t === "" ? NaN : Number(t);
 }
 
+/** Money as typed in Brazil: "1.200" and "1.200,50" use the dot for thousands; "45.9" stays a decimal. */
+export function parsePrice(v: string): number {
+  const t = v.trim().replace(/^R\$\s*/, "");
+  if (t.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(t)) return parseQty(t.replace(/\./g, ""));
+  return parseQty(t);
+}
+
 export function formatNumber(n: number): string {
   return round3(n).toLocaleString("pt-BR", { maximumFractionDigits: 2, useGrouping: false });
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useCreateStockItem, useUpdateStockItem } from "@/hooks/use-stock";
 import { uploadStockPhoto, useStockPhotoUrls } from "@/hooks/use-stock-photos";
-import { formatNumber, formatQty, localToday, parseQty, remainingUnits } from "@/lib/stock";
+import { formatNumber, formatQty, localToday, parsePrice, parseQty, remainingUnits } from "@/lib/stock";
 import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/stock";
 import { actionButton, iconButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
@@ -47,6 +47,7 @@ const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; price: string; dp
 
 /** Blank is "no value" (only price may be blank; the others then fail validation). */
 const optionalNum = (v: string) => (v.trim() === "" ? null : parseQty(v));
+const optionalPrice = (v: string) => (v.trim() === "" ? null : parsePrice(v));
 
 const defaultMin = (unit: StockUnit) => (unit === "un" ? "2" : "0,5");
 
@@ -115,7 +116,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
       quantity: parseQty(values.quantity),
       days_per_unit: parseQty(values.days_per_unit),
       min_quantity: parseQty(values.min_quantity),
-      price: optionalNum(values.price),
+      price: optionalPrice(values.price),
       unit,
     });
     if (!parsed.success) {
@@ -149,7 +150,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     // A new unit always resends quantity and duration: the action requires both.
     const isChange = (f: FieldDef) =>
       (unitChanged && f.key !== "name" && f.key !== "category") ||
-      (f.numeric ? (parsed.data[f.key] ?? null) !== optionalNum(initial[f.key]) : String(parsed.data[f.key] ?? "") !== initial[f.key]);
+      (f.numeric ? (parsed.data[f.key] ?? null) !== (f.key === "price" ? optionalPrice : optionalNum)(initial[f.key]) : String(parsed.data[f.key] ?? "") !== initial[f.key]);
     const changed = Object.fromEntries(
       // A blank price is sent as null, which clears it.
       fields.filter(isChange).map((f) => [f.key, f.key === "price" ? parsed.data.price ?? null : parsed.data[f.key] ?? ""])
