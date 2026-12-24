@@ -163,9 +163,9 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
 
   const { quantity, ...rest } = parsed.data;
   if (rest.photo_path !== undefined && !isOwnStockPhotoPath(rest.photo_path, ctx.user.id)) return NO_PHOTO;
-  // A new unit makes the old count and learned pace meaningless (1 un is not 1 kg): both must be given again.
+  // A new unit makes the old count, pace and threshold meaningless (1 un is not 1 kg): all must be given again.
   const unitChanged = rest.unit !== undefined && rest.unit !== current.unit;
-  if (unitChanged && (quantity === undefined || rest.days_per_unit === undefined)) return INVALID;
+  if (unitChanged && (quantity === undefined || rest.days_per_unit === undefined || rest.min_quantity === undefined)) return INVALID;
   const patch: StockUpdate = {
     ...(rest.name !== undefined && { name: rest.name }),
     ...(rest.category !== undefined && { category: rest.category }),
@@ -175,14 +175,7 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
     ...(unitChanged && { unit: rest.unit }),
   };
 
-  if (unitChanged) {
-    const { error } = await ctx.supabase
-      .from("stock_events")
-      .update({ observed_days_per_unit: null })
-      .eq("item_id", id)
-      .eq("user_id", ctx.user.id);
-    if (error) return { error: error.message };
-  }
+
 
   // The UI sends quantity only when the user changed the displayed estimate, so any given quantity is a real count.
   if (quantity !== undefined) {
@@ -194,6 +187,15 @@ export async function updateStockItem(id: string, values: Partial<StockItemFormV
 
   const saved = await saveItem(ctx, id, patch);
   if ("error" in saved) return saved;
+  if (unitChanged) {
+    // After the save, so a failed save keeps the old pace. The new count was recorded without an observation.
+    const { error } = await ctx.supabase
+      .from("stock_events")
+      .update({ observed_days_per_unit: null })
+      .eq("item_id", id)
+      .eq("user_id", ctx.user.id);
+    if (error) return { error: error.message };
+  }
   if (current.photo_path && current.photo_path !== saved.photo_path) await removePhoto(ctx, current.photo_path);
   const item = await ensureBuyTask(ctx, saved, day.data);
   revalidate(item.buy_task_id !== saved.buy_task_id);

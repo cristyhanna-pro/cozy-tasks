@@ -79,7 +79,7 @@ export function parseQty(v: string): number {
 }
 
 export function formatNumber(n: number): string {
-  return round3(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  return round3(n).toLocaleString("pt-BR", { maximumFractionDigits: 2, useGrouping: false });
 }
 
 /** Units show the count including the opened one (same number as before decimals); kg and L show the decimal. */

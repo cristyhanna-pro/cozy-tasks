@@ -30,6 +30,7 @@ describe("stock math", () => {
     expect(s.formatQty(1.5, "kg")).toBe("1,5");
     expect(s.formatQty(1.857142, "L")).toBe("1,86");
     expect(s.formatNumber(0.15)).toBe("0,15");
+    expect(s.parseQty(s.formatNumber(1000))).toBe(1000);
     expect(s.parseQty("1,5")).toBe(1.5);
     expect(s.parseQty(" 2 ")).toBe(2);
     expect(s.parseQty("")).toBeNaN();

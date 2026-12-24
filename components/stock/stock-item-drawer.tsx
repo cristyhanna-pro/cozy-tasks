@@ -97,7 +97,8 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
   }
 
   function pickLevel(next: OpenLevel) {
-    if (next === level || count.isPending) return; // same level is not a count
+    // Same level is not a count; "Acabou" on an empty estimate still confirms it (records the event, buy task today).
+    if ((next === level && next !== "acabou") || count.isPending) return;
     const q = levelQuantity(remaining, next);
     if (q === 0) {
       empty.reset();
@@ -269,13 +270,12 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
 
           {unit === "un" && (
             <div>
-              <p style={{ ...monoLabel, color: "var(--ink-2)", marginBottom: "6px" }}>Nível da que está aberta</p>
-              <div role="radiogroup" aria-label="Nível" className="flex flex-wrap gap-2">
+              <p id="stock-level" style={{ ...monoLabel, color: "var(--ink-2)", marginBottom: "6px" }}>Nível da que está aberta</p>
+              <div role="group" aria-labelledby="stock-level" className="flex flex-wrap gap-2">
                 {LEVELS.map((l) => (
                   <button
                     key={l.value}
-                    role="radio"
-                    aria-checked={level === l.value}
+                    aria-pressed={level === l.value}
                     onClick={() => pickLevel(l.value)}
                     disabled={count.isPending}
                     style={{ ...actionButton, ...(level === l.value && { background: "var(--blue-deep)", color: "white" }) }}
@@ -335,7 +335,7 @@ export function StockItemDrawer({ item, photoUrl, photoUrlError, onClose, onEdit
                   className="flex items-center justify-between py-2"
                   style={{ borderBottom: "1px solid var(--divider)", fontFamily: "var(--font-body)", fontSize: "14px", color: "var(--ink)" }}
                 >
-                  <span>{EVENT_LABEL[e.type](`${formatNumber(e.quantity)} ${unit}`)}</span>
+                  <span>{EVENT_LABEL[e.type](formatNumber(e.quantity))}</span>
                   <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ink-3)" }}>
                     {format(parseISO(e.occurred_on), "dd/MM")}
                   </span>

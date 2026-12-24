@@ -4,7 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useCreateStockItem, useUpdateStockItem } from "@/hooks/use-stock";
 import { uploadStockPhoto, useStockPhotoUrls } from "@/hooks/use-stock-photos";
-import { formatQty, localToday, parseQty, remainingUnits } from "@/lib/stock";
+import { formatNumber, formatQty, localToday, parseQty, remainingUnits } from "@/lib/stock";
 import { stockItemSchema, type StockItemFormValues } from "@/lib/validations/stock";
 import { actionButton, iconButton, monoLabel, ErrorText } from "@/components/stock/stock-ui";
 import { PhotoPicker } from "@/components/stock/photo-picker";
@@ -41,6 +41,8 @@ const UNIT_TEXT: Record<StockUnit, { qty: string; one: string; dpuHint: string; 
     qtyHint: "Pode usar vírgula: 0,5 = meio litro.",
   },
 };
+
+const defaultMin = (unit: StockUnit) => (unit === "un" ? "2" : "0,5");
 
 function fieldsFor(unit: StockUnit): FieldDef[] {
   const t = UNIT_TEXT[unit];
@@ -81,7 +83,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     category: item?.category ?? "",
     quantity: item ? formatQty(remainingUnits(item, localToday()), startUnit) : "",
     days_per_unit: item ? String(item.days_per_unit) : "",
-    min_quantity: item ? formatQty(item.min_quantity, "kg") : "2",
+    min_quantity: item ? formatNumber(item.min_quantity) : "2",
   }));
   const [values, setValues] = useState(initial);
   const [unit, setUnit] = useState<StockUnit>(startUnit);
@@ -137,7 +139,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
     // Compare parsed values, so "05" or "1,5" against a displayed "5" or "1,5" is not a change.
     // A new unit always resends quantity and duration: the action requires both.
     const isChange = (f: FieldDef) =>
-      (unitChanged && (f.key === "quantity" || f.key === "days_per_unit")) ||
+      (unitChanged && f.key !== "name" && f.key !== "category") ||
       (f.numeric ? parsed.data[f.key] !== parseQty(initial[f.key]) : String(parsed.data[f.key] ?? "") !== initial[f.key]);
     const changed = Object.fromEntries(
       fields.filter(isChange).map((f) => [f.key, parsed.data[f.key] ?? ""])
@@ -206,17 +208,27 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
           {fields.slice(0, 2).map(renderField)}
           <div>
             <p style={{ ...monoLabel, color: "var(--ink-2)", marginBottom: "6px" }}>Como você mede?</p>
-            <div role="radiogroup" aria-label="Medida" className="flex gap-2">
+            <div role="group" aria-label="Medida" className="flex gap-2">
               {UNITS.map((u) => (
                 <button
                   key={u.value}
                   type="button"
-                  role="radio"
-                  aria-checked={unit === u.value}
+                  aria-pressed={unit === u.value}
                   onClick={() => {
                     if (u.value === unit) return;
-                    // A different unit invalidates the typed amount and duration on edit.
-                    if (item) setValues((v) => ({ ...v, quantity: u.value === startUnit ? initial.quantity : "", days_per_unit: u.value === startUnit ? initial.days_per_unit : "" }));
+                    const back = u.value === startUnit;
+                    if (item) {
+                      // A different unit invalidates the amount, duration and alert threshold ("2 un" is not "2 kg").
+                      setValues((v) => ({
+                        ...v,
+                        quantity: back ? initial.quantity : "",
+                        days_per_unit: back ? initial.days_per_unit : "",
+                        min_quantity: back ? initial.min_quantity : "",
+                      }));
+                    } else {
+                      // New item: swap the untouched default threshold (2 un would make 1,5 kg "acabando" at once).
+                      setValues((v) => (v.min_quantity === defaultMin(unit) ? { ...v, min_quantity: defaultMin(u.value) } : v));
+                    }
                     setUnit(u.value);
                   }}
                   style={{ ...actionButton, ...(unit === u.value && { background: "var(--blue-deep)", color: "white" }) }}
@@ -227,7 +239,7 @@ export function StockItemForm({ item, onClose }: StockItemFormProps) {
             </div>
             {unitChanged && (
               <p style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-3)", marginTop: "4px" }}>
-                Trocou a medida: preencha a quantidade e a duração de novo.
+                Trocou a medida: preencha quantidade, duração e aviso de novo.
               </p>
             )}
           </div>
