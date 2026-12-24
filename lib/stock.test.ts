@@ -4,11 +4,51 @@ import * as s from "./stock";
 const base = { quantity: 3, days_per_unit: 7, min_quantity: 2, last_counted_on: "2026-12-01", buy_task_id: null, last_notified_on: null };
 
 describe("stock math", () => {
-  it("remainingUnits drops one unit per days_per_unit", () => {
+  it("remainingUnits is continuous; whole-unit display matches the old stepped count", () => {
     expect(s.remainingUnits(base, "2026-12-01")).toBe(3);
-    expect(s.remainingUnits(base, "2026-12-07")).toBe(3);
-    expect(s.remainingUnits(base, "2026-12-08")).toBe(2);
+    expect(s.remainingUnits(base, "2026-12-07")).toBeCloseTo(3 - 6 / 7);
+    expect(s.formatQty(s.remainingUnits(base, "2026-12-07"), "un")).toBe("3");
+    expect(s.formatQty(s.remainingUnits(base, "2026-12-08"), "un")).toBe("2");
     expect(s.remainingUnits(base, "2027-01-30")).toBe(0);
+  });
+  it("status days unchanged for whole-unit items", () => {
+    expect(s.stockStatus(base, "2026-12-07")).toBe("ok");
+    expect(s.stockStatus(base, "2026-12-21")).toBe("acabando");
+    expect(s.stockStatus(base, "2026-12-22")).toBe("acabou");
+  });
+  it("decimal kg drains smoothly", () => {
+    const meat = { ...base, quantity: 1.5, days_per_unit: 10, min_quantity: 0.5 };
+    expect(s.remainingUnits(meat, "2026-12-04")).toBeCloseTo(1.2);
+    expect(s.stockStatus(meat, "2026-12-11")).toBe("acabando");
+    expect(s.predictedEmptyDate(meat)).toBe("2026-12-16");
+    expect(s.predictedEmptyDate({ ...meat, quantity: 0.15, days_per_unit: 7 })).toBe("2026-12-03");
+  });
+  it("formatQty and parseQty", () => {
+    expect(s.formatQty(2.0000001, "un")).toBe("2");
+    expect(s.formatQty(0.15, "un")).toBe("1");
+    expect(s.formatQty(0, "un")).toBe("0");
+    expect(s.formatQty(1.5, "kg")).toBe("1,5");
+    expect(s.formatQty(1.857142, "L")).toBe("1,86");
+    expect(s.formatNumber(0.15)).toBe("0,15");
+    expect(s.parseQty("1,5")).toBe(1.5);
+    expect(s.parseQty(" 2 ")).toBe(2);
+    expect(s.parseQty("")).toBeNaN();
+    expect(s.parseQty("abc")).toBeNaN();
+  });
+  it("openLevel of the opened unit", () => {
+    expect(s.openLevel(2)).toBe("cheio");
+    expect(s.openLevel(1.8)).toBe("cheio");
+    expect(s.openLevel(1.5)).toBe("metade");
+    expect(s.openLevel(0.15)).toBe("quase");
+    expect(s.openLevel(0)).toBe("acabou");
+    expect(s.openLevel(3 - 21 / 7)).toBe("acabou");
+  });
+  it("levelQuantity keeps closed units", () => {
+    expect(s.levelQuantity(2.4, "metade")).toBe(2.5);
+    expect(s.levelQuantity(2, "cheio")).toBe(2);
+    expect(s.levelQuantity(3, "quase")).toBe(2.15);
+    expect(s.levelQuantity(0, "quase")).toBe(0.15);
+    expect(s.levelQuantity(0, "cheio")).toBe(1);
   });
   it("predictedEmptyDate and daysUntilEmpty", () => {
     expect(s.predictedEmptyDate(base)).toBe("2026-12-22");

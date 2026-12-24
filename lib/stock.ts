@@ -1,4 +1,5 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
+import type { StockUnit } from "@/types/database.types";
 
 export type StockCalcInput = {
   quantity: number;
@@ -11,15 +12,18 @@ export type StockCalcInput = {
 export type StockStatus = "ok" | "acabando" | "acabou";
 
 const fmt = (d: Date) => format(d, "yyyy-MM-dd");
+// Strip float noise (3 - 7/7 must be exactly 2) before ceil/compare.
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const daysBetween = (from: string, to: string) => differenceInCalendarDays(parseISO(to), parseISO(from));
 
+/** Continuous use: kg and partly used units drain smoothly. Whole-unit items hit each status on the same day as before. */
 export function remainingUnits(item: StockCalcInput, today: string): number {
   const elapsed = Math.max(0, daysBetween(item.last_counted_on, today));
-  return Math.max(0, item.quantity - Math.floor(elapsed / item.days_per_unit));
+  return Math.max(0, item.quantity - elapsed / item.days_per_unit);
 }
 
 export function predictedEmptyDate(item: StockCalcInput): string {
-  return fmt(addDays(parseISO(item.last_counted_on), item.quantity * item.days_per_unit));
+  return fmt(addDays(parseISO(item.last_counted_on), Math.ceil(round3(item.quantity * item.days_per_unit))));
 }
 
 export function daysUntilEmpty(item: StockCalcInput, today: string): number {
@@ -27,7 +31,7 @@ export function daysUntilEmpty(item: StockCalcInput, today: string): number {
 }
 
 export function stockStatus(item: StockCalcInput, today: string): StockStatus {
-  const r = remainingUnits(item, today);
+  const r = round3(remainingUnits(item, today));
   if (r === 0) return "acabou";
   return r <= item.min_quantity ? "acabando" : "ok";
 }
@@ -66,4 +70,36 @@ export function localToday(): string {
 
 export function pushBody(names: string[]): string {
   return names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} +${names.length - 3}`;
+}
+
+/** "1,5" or "1.5" -> 1.5; blank or junk -> NaN. */
+export function parseQty(v: string): number {
+  const t = v.trim().replace(",", ".");
+  return t === "" ? NaN : Number(t);
+}
+
+export function formatNumber(n: number): string {
+  return round3(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}
+
+/** Units show the count including the opened one (same number as before decimals); kg and L show the decimal. */
+export function formatQty(n: number, unit: StockUnit): string {
+  return unit === "un" ? String(Math.ceil(round3(n))) : formatNumber(n);
+}
+
+export type OpenLevel = "cheio" | "metade" | "quase" | "acabou";
+const LEVEL_FRACTION = { cheio: 1, metade: 0.5, quase: 0.15 } as const;
+
+/** Level of the unit in use: the fraction left of the last, opened unit. */
+export function openLevel(remaining: number): OpenLevel {
+  const r = round3(remaining);
+  if (r <= 0) return "acabou";
+  const f = r - (Math.ceil(r) - 1);
+  return f > 0.75 ? "cheio" : f > 0.35 ? "metade" : "quase";
+}
+
+/** New quantity for a level chip: closed units stay, the opened one becomes the chosen fraction. */
+export function levelQuantity(remaining: number, level: Exclude<OpenLevel, "acabou">): number {
+  const closed = Math.max(0, Math.ceil(round3(remaining)) - 1);
+  return round3(closed + LEVEL_FRACTION[level]);
 }

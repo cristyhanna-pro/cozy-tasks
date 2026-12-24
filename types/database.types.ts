@@ -298,6 +298,7 @@ export type Database = {
           buy_task_id: string | null;
           photo_path: string | null;
           emoji: string | null;
+          unit: StockUnit;
           created_at: string;
           updated_at: string;
         };
@@ -314,6 +315,7 @@ export type Database = {
           buy_task_id?: string | null;
           photo_path?: string | null;
           emoji?: string | null;
+          unit?: StockUnit;
           created_at?: string;
           updated_at?: string;
         };
@@ -328,6 +330,7 @@ export type Database = {
           buy_task_id?: string | null;
           photo_path?: string | null;
           emoji?: string | null;
+          unit?: StockUnit;
           updated_at?: string;
         };
         Relationships: [];
@@ -483,4 +486,5 @@ export type MuralCard = Tables<"mural_cards">;
 export type GoalMonth = Tables<"goal_months">;
 export type GoalCheckRow = Tables<"goal_checks">;
 export type StockEventType = "compra" | "acabou" | "contagem";
+export type StockUnit = "un" | "kg" | "L";
 export type TaskCategory = "domestico" | "estudos" | "trabalho" | "compromissos" | "outros";
